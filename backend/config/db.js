@@ -6,11 +6,13 @@ const connectDB = async () => {
 
   if (mongoUri.includes('<db_password>')) {
     throw new Error(
-      'Replace <db_password> in root .env MONGO_URI with your actual MongoDB Atlas database user password.'
+      'Replace <db_password> in .env MONGO_URI with your actual MongoDB Atlas database user password.'
     );
   }
 
-  const conn = await mongoose.connect(mongoUri);
+  const conn = await mongoose.connect(mongoUri, {
+    serverSelectionTimeoutMS: 10000,
+  });
   console.log(`MongoDB Connected: ${conn.connection.host}`);
   return conn;
 };

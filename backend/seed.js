@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
@@ -5,7 +6,11 @@ const User = require('./models/User');
 const Donation = require('./models/Donation');
 const Request = require('./models/Request');
 
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+const localEnvPath = path.resolve(__dirname, '.env');
+const rootEnvPath = path.resolve(__dirname, '../.env');
+dotenv.config({
+  path: fs.existsSync(localEnvPath) ? localEnvPath : rootEnvPath,
+});
 
 const seedDatabase = async () => {
   await connectDB();

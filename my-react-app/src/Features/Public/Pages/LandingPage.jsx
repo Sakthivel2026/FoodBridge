@@ -10,14 +10,14 @@ import {
   Menu,
   Phone,
   ShieldCheck,
-  Sparkles,
   Truck,
   Users,
   Utensils,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import heroBg from '../../../assets/images/hero-bg.jpg';
 import useAuth from '../../../components/hooks/useAuth';
 import { ROLE_DASHBOARD_PATHS } from '../../../components/utils/constant';
 import './LandingPage.css';
@@ -25,6 +25,107 @@ import './LandingPage.css';
 export default function LandingPage() {
   const { user, isAuthenticated } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('hero');
+
+  const heroRef = useRef(null);
+  const howItWorksRef = useRef(null);
+  const statsRef = useRef(null);
+  const rolesRef = useRef(null);
+  const impactRef = useRef(null);
+  const whyUsRef = useRef(null);
+
+  useEffect(() => {
+    const sections = [
+      { id: 'hero', el: heroRef.current },
+      { id: 'how-it-works', el: howItWorksRef.current },
+      { id: 'stats', el: statsRef.current, ignoreNavActive: true },
+      { id: 'roles', el: rolesRef.current },
+      { id: 'impact', el: impactRef.current },
+      { id: 'why-us', el: whyUsRef.current },
+    ].filter((s) => s.el);
+
+    if (sections.length === 0) return undefined;
+
+    const SECTION_BLUR_THRESHOLD = 0.85;
+    const MAX_BLUR_PX = 8;
+    const MIN_OPACITY = 0.45;
+    let rafId = null;
+
+    const applyBlurState = () => {
+      rafId = null;
+      const vh = window.innerHeight || 800;
+      const navHeight = 70;
+      let currentActiveId = 'hero';
+
+      sections.forEach((sec, idx) => {
+        const rect = sec.el.getBoundingClientRect();
+        if (
+          !sec.ignoreNavActive &&
+          rect.top <= vh * 0.45 &&
+          rect.bottom > navHeight + 80
+        ) {
+          currentActiveId = sec.id;
+        }
+
+        // Measure scroll progress within this specific section (0 to 1).
+        // Blur activates only once >= 85% of the section has been scrolled past.
+        const scrolledPast = Math.max(0, navHeight - rect.top);
+        const sectionProgress = Math.min(
+          1,
+          scrolledPast / Math.max(1, rect.height)
+        );
+        const isLastSection = idx === sections.length - 1;
+        const shouldBlur =
+          !isLastSection && sectionProgress >= SECTION_BLUR_THRESHOLD;
+
+        sec.el.style.setProperty(
+          '--sec-blur',
+          shouldBlur ? `${MAX_BLUR_PX}px` : '0px'
+        );
+        sec.el.style.setProperty(
+          '--sec-opacity',
+          shouldBlur ? String(MIN_OPACITY) : '1'
+        );
+      });
+
+      setActiveSection((prev) =>
+        prev === currentActiveId ? prev : currentActiveId
+      );
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(applyBlurState);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      () => {
+        scheduleUpdate();
+      },
+      {
+        threshold: [0, 0.15, 0.5, 0.85, 1],
+        rootMargin: '-70px 0px 0px 0px',
+      }
+    );
+
+    sections.forEach((sec) => {
+      observer.observe(sec.el);
+    });
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('hashchange', scheduleUpdate);
+    applyBlurState();
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('hashchange', scheduleUpdate);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   const dashboardHref =
     user?.role && ROLE_DASHBOARD_PATHS[user.role]
@@ -36,7 +137,11 @@ export default function LandingPage() {
       {/* 1. Responsive Navbar */}
       <header className="lp-nav-wrap">
         <div className="lp-container lp-nav">
-          <Link to="/" className="lp-logo">
+          <Link
+            to="/"
+            className="lp-logo"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
             <span className="lp-logo-badge">
               <Leaf size={20} />
             </span>
@@ -44,10 +149,30 @@ export default function LandingPage() {
           </Link>
 
           <nav className="lp-nav-links" aria-label="Primary navigation">
-            <a href="#how-it-works">How It Works</a>
-            <a href="#roles">User Roles</a>
-            <a href="#impact">Impact</a>
-            <a href="#why-us">Why Choose Us</a>
+            <a
+              href="#how-it-works"
+              className={activeSection === 'how-it-works' ? 'is-active' : ''}
+            >
+              How It Works
+            </a>
+            <a
+              href="#roles"
+              className={activeSection === 'roles' ? 'is-active' : ''}
+            >
+              User Roles
+            </a>
+            <a
+              href="#impact"
+              className={activeSection === 'impact' ? 'is-active' : ''}
+            >
+              Impact
+            </a>
+            <a
+              href="#why-us"
+              className={activeSection === 'why-us' ? 'is-active' : ''}
+            >
+              Why Choose Us
+            </a>
           </nav>
 
           <div className="lp-nav-actions">
@@ -110,13 +235,13 @@ export default function LandingPage() {
       </header>
 
       {/* 2, 3, 4. Hero Section + Supporting Description + CTA Buttons */}
-      <section className="lp-hero">
-        <div className="lp-container lp-hero-grid">
-          <div>
-            <span className="lp-eyebrow">
-              <Sparkles size={15} />
-              Surplus Food Rescue & Redistribution Platform
-            </span>
+      <section
+        ref={heroRef}
+        className="lp-hero lp-blur-section"
+        style={{ '--hero-bg': `url(${heroBg})` }}
+      >
+        <div className="lp-container">
+          <div className="lp-hero-content">
             <h1 className="lp-hero-title">
               Save Food. Feed People. Reduce Waste.
             </h1>
@@ -159,65 +284,15 @@ export default function LandingPage() {
               </Link>
             </div>
           </div>
-
-          <div className="lp-hero-card">
-            <h3
-              style={{
-                fontSize: '1rem',
-                fontWeight: 700,
-                marginBottom: '14px',
-              }}
-            >
-              Live Rescue Workflow
-            </h3>
-
-            <div className="lp-flow-step">
-              <div className="lp-flow-icon">
-                <Utensils size={18} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>
-                  1. Surplus Listed Safely
-                </div>
-                <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                  Donor logs food quantity, prep time & collection deadline
-                </div>
-              </div>
-            </div>
-
-            <div className="lp-flow-step">
-              <div className="lp-flow-icon">
-                <Building2 size={18} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>
-                  2. NGO Requests & Approval
-                </div>
-                <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                  Verified NGOs request needed portions; donor or admin approves
-                </div>
-              </div>
-            </div>
-
-            <div className="lp-flow-step">
-              <div className="lp-flow-icon">
-                <Truck size={18} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>
-                  3. Volunteer Pickup & Delivery
-                </div>
-                <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                  Volunteer collects before deadline and confirms handover
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
       {/* 5. How It Works */}
-      <section id="how-it-works" className="lp-section">
+      <section
+        ref={howItWorksRef}
+        id="how-it-works"
+        className="lp-section lp-section-screen lp-blur-section"
+      >
         <div className="lp-container">
           <div className="lp-section-head">
             <div className="lp-section-tag">How It Works</div>
@@ -301,7 +376,11 @@ export default function LandingPage() {
       </section>
 
       {/* 6. Platform Statistics */}
-      <section className="lp-section" style={{ paddingTop: 0 }}>
+      <section
+        ref={statsRef}
+        className="lp-section lp-blur-section"
+        style={{ paddingTop: 0 }}
+      >
         <div className="lp-container">
           <div className="lp-stat-box">
             <div>
@@ -325,7 +404,11 @@ export default function LandingPage() {
       </section>
 
       {/* 7. User Role Introduction */}
-      <section id="roles" className="lp-section lp-section-alt">
+      <section
+        ref={rolesRef}
+        id="roles"
+        className="lp-section lp-section-alt lp-section-screen lp-blur-section"
+      >
         <div className="lp-container">
           <div className="lp-section-head">
             <div className="lp-section-tag">Dedicated Portals</div>
@@ -412,7 +495,11 @@ export default function LandingPage() {
       </section>
 
       {/* 8. Food Donation Impact Section */}
-      <section id="impact" className="lp-section">
+      <section
+        ref={impactRef}
+        id="impact"
+        className="lp-section lp-section-screen lp-blur-section"
+      >
         <div className="lp-container lp-impact-grid">
           <div>
             <div className="lp-section-tag">Real Community Impact</div>
@@ -503,7 +590,11 @@ export default function LandingPage() {
       </section>
 
       {/* 9. Why Choose Us */}
-      <section id="why-us" className="lp-section lp-section-alt">
+      <section
+        ref={whyUsRef}
+        id="why-us"
+        className="lp-section lp-section-alt lp-section-screen lp-blur-section"
+      >
         <div className="lp-container">
           <div className="lp-section-head">
             <div className="lp-section-tag">Why Choose FoodBridge</div>
