@@ -558,6 +558,69 @@
   gap: 16px;
 }
 
+/* 12-Hour AM/PM Date & Time Picker */
+.dt12-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dt12-container.has-error .form-control {
+  border-color: var(--danger);
+}
+
+.dt12-time-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dt12-select {
+  padding: 9px 8px;
+  min-width: 0;
+  text-align: center;
+}
+
+.dt12-period {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.dt12-colon {
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.dt12-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.dt12-clear-btn {
+  width: 34px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.dt12-clear-btn:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 /* Badges */
 .status-badge {
   display: inline-flex;

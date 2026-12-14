@@ -15,7 +15,7 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ngoService from '../../../components/Features/Auth/ngo/ngoService';
 import useAuth from '../../../components/hooks/useAuth';
@@ -23,6 +23,9 @@ import { ROLE_DASHBOARD_PATHS } from '../../../components/utils/constant';
 import './LandingPage.css';
 
 const HERO_VEG_IMAGE = '/images/home/hero-vegetables.jpg';
+const HERO_VIDEO_WEB = '/videos/Foodbridge-hero-web.mp4';
+const HERO_VIDEO_ORIGINAL = '/videos/Foodbridge-hero.mp4';
+const HERO_VIDEO_POSTER = '/images/home/hero-video-poster.jpg';
 
 const HOW_IT_WORKS_STEPS = [
   {
@@ -82,9 +85,55 @@ export default function LandingPage() {
   const { user, isAuthenticated } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const heroSectionRef = useRef(null);
+  const heroVideoRef = useRef(null);
+  const [videoReady, setVideoReady] = useState(false);
+
   const [impactStats, setImpactStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState(false);
+
+  useEffect(() => {
+    const videoEl = heroVideoRef.current;
+    const sectionEl = heroSectionRef.current;
+    if (!videoEl || !sectionEl) return undefined;
+
+    videoEl.muted = true;
+    videoEl.defaultMuted = true;
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let isHeroVisible = true;
+
+    const syncPlayback = () => {
+      if (motionQuery.matches || document.hidden || !isHeroVisible) {
+        videoEl.pause();
+        return;
+      }
+      const playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isHeroVisible = entries[0]?.isIntersecting ?? true;
+        syncPlayback();
+      },
+      { threshold: 0.05 }
+    );
+
+    observer.observe(sectionEl);
+    document.addEventListener('visibilitychange', syncPlayback);
+    motionQuery.addEventListener?.('change', syncPlayback);
+    syncPlayback();
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', syncPlayback);
+      motionQuery.removeEventListener?.('change', syncPlayback);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -222,13 +271,28 @@ export default function LandingPage() {
       </header>
 
       {/* 2. Hero Section */}
-      <section className="lp-hero" aria-label="Hero showcase">
-        <div
-          className="lp-hero-photo"
-          style={{ backgroundImage: `url(${HERO_VEG_IMAGE})` }}
-          role="img"
-          aria-label="Fresh surplus vegetables in wooden crate"
-        />
+      <section
+        ref={heroSectionRef}
+        className="lp-hero"
+        aria-label="Hero showcase"
+      >
+        <video
+          ref={heroVideoRef}
+          className={`lp-hero-video ${videoReady ? 'is-ready' : ''}`}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster={HERO_VIDEO_POSTER}
+          disablePictureInPicture
+          aria-hidden="true"
+          onCanPlay={() => setVideoReady(true)}
+          onLoadedData={() => setVideoReady(true)}
+        >
+          <source src={HERO_VIDEO_WEB} type="video/mp4" />
+          <source src={HERO_VIDEO_ORIGINAL} type="video/mp4" />
+        </video>
         <div className="lp-hero-overlay" />
 
         <div className="lp-container">
@@ -405,7 +469,7 @@ export default function LandingPage() {
                   <span>SAFETY VERIFIED</span>
                 </div>
                 <div style={{ fontSize: '0.92rem', fontWeight: 700 }}>
-                  Prep-time, cold storage &amp; deadline checked on every
+                  Prep-time, cold storage & amp; deadline checked on every
                   listing.
                 </div>
               </div>
@@ -458,7 +522,7 @@ export default function LandingPage() {
                 />
                 <div>
                   <strong style={{ color: '#123b2a', fontSize: '0.94rem' }}>
-                    Free &amp; Subsidized Food Discovery
+                    Free & amp; Subsidized Food Discovery
                   </strong>
                   <p style={{ fontSize: '0.86rem', color: '#59665d', marginTop: '2px' }}>
                     NGOs filter free donations or low-cost surplus supplies by

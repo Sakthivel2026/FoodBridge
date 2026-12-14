@@ -3,6 +3,7 @@ import { ShieldAlert } from 'lucide-react';
 import { FOOD_CATEGORIES, QUANTITY_UNITS } from '../../utils/constant';
 import { toDateTimeLocalValue } from '../../utils/formatDate';
 import Button from '../Button';
+import DateTimeInput from '../DateTimeInput';
 import Input from '../Input';
 
 export default function FoodForm({
@@ -208,29 +209,26 @@ export default function FoodForm({
       </div>
 
       <div className="form-grid-3">
-        <Input
+        <DateTimeInput
           label="Food Preparation Time"
           name="preparationTime"
-          type="datetime-local"
           required
           value={form.preparationTime}
           onChange={handleChange}
           error={errors.preparationTime}
         />
 
-        <Input
+        <DateTimeInput
           label="Packing Time (Optional)"
           name="packingTime"
-          type="datetime-local"
           value={form.packingTime}
           onChange={handleChange}
           error={errors.packingTime}
         />
 
-        <Input
+        <DateTimeInput
           label="Collection Deadline"
           name="collectionDeadline"
-          type="datetime-local"
           required
           value={form.collectionDeadline}
           onChange={handleChange}
