@@ -7,6 +7,15 @@ import useAuth from '../../../hooks/useAuth';
 import { ROLE_LABELS } from '../../../utils/constant';
 import authService from '../authService';
 
+const VEHICLES = [
+  { value: '', label: 'Select a vehicle' },
+  'Bicycle',
+  'Bike',
+  'Car',
+  'Van',
+  'Other',
+];
+
 export default function Profile() {
   const { user, refreshUser, notify } = useAuth();
 
@@ -15,12 +24,19 @@ export default function Profile() {
     phone: user?.phone || '',
     address: user?.address || '',
     organizationName: user?.organizationName || '',
+    preferredVehicle: user?.preferredVehicle || '',
+    vehicleRegistration: user?.vehicleRegistration || '',
+    profilePhotoUrl: user?.profilePhotoUrl || '',
+    isAvailable: user?.isAvailable !== false,
   });
   const [saving, setSaving] = useState(false);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -37,6 +53,14 @@ export default function Profile() {
         phone: form.phone.trim(),
         address: form.address.trim(),
         organizationName: form.organizationName.trim(),
+        ...(user?.role === 'volunteer'
+          ? {
+              preferredVehicle: form.preferredVehicle,
+              vehicleRegistration: form.vehicleRegistration.trim(),
+              profilePhotoUrl: form.profilePhotoUrl.trim(),
+              isAvailable: form.isAvailable,
+            }
+          : {}),
       });
       await refreshUser();
       notify('Your profile has been updated!', 'success');
@@ -110,6 +134,45 @@ export default function Profile() {
               onChange={handleChange}
             />
 
+            {user?.role === 'volunteer' && (
+              <>
+                <div className="form-grid-2">
+                  <Input
+                    label="Preferred Vehicle"
+                    name="preferredVehicle"
+                    as="select"
+                    options={VEHICLES}
+                    value={form.preferredVehicle}
+                    onChange={handleChange}
+                  />
+                  <Input
+                    label="Vehicle Registration (optional)"
+                    name="vehicleRegistration"
+                    value={form.vehicleRegistration}
+                    onChange={handleChange}
+                    placeholder="Registration number"
+                  />
+                </div>
+                <Input
+                  label="Profile Photo URL (optional)"
+                  name="profilePhotoUrl"
+                  type="url"
+                  value={form.profilePhotoUrl}
+                  onChange={handleChange}
+                  placeholder="https://example.com/photo.jpg"
+                />
+                <label className="volunteer-availability-control">
+                  <input
+                    type="checkbox"
+                    name="isAvailable"
+                    checked={form.isAvailable}
+                    onChange={handleChange}
+                  />
+                  <span>Available to accept delivery opportunities</span>
+                </label>
+              </>
+            )}
+
             <Button type="submit" icon={Save} loading={saving}>
               Save Profile Changes
             </Button>
@@ -125,19 +188,32 @@ export default function Profile() {
               marginBottom: '18px',
             }}
           >
-            <div
-              style={{
-                width: '56px',
-                height: '56px',
-                borderRadius: '16px',
-                background: '#123B2A',
-                color: '#A3E635',
-                display: 'grid',
-                placeItems: 'center',
-              }}
-            >
-              <UserCircle size={28} />
-            </div>
+            {user?.role === 'volunteer' && user?.profilePhotoUrl ? (
+              <img
+                src={user.profilePhotoUrl}
+                alt=""
+                style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '16px',
+                  objectFit: 'cover',
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '16px',
+                  background: '#123B2A',
+                  color: '#A3E635',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                <UserCircle size={28} />
+              </div>
+            )}
             <div>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 800 }}>
                 {user?.fullName}
@@ -145,6 +221,12 @@ export default function Profile() {
               <span className="status-badge badge-green">
                 {ROLE_LABELS[user?.role] || user?.role}
               </span>
+              {user?.role === 'volunteer' && (
+                <span className="volunteer-profile-vehicle">
+                  {user?.preferredVehicle || 'Vehicle not set'} ·{' '}
+                  {user?.isAvailable === false ? 'Offline' : 'Online'}
+                </span>
+              )}
             </div>
           </div>
 

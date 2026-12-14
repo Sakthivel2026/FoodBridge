@@ -23,6 +23,10 @@ const formatUser = (user) => {
     roles,
     address: user.address,
     organizationName: user.organizationName,
+    preferredVehicle: user.preferredVehicle || '',
+    vehicleRegistration: user.vehicleRegistration || '',
+    profilePhotoUrl: user.profilePhotoUrl || '',
+    isAvailable: user.isAvailable !== false,
     isActive: user.isActive,
     createdAt: user.createdAt,
   };
@@ -152,7 +156,16 @@ exports.getMe = async (req, res) => {
 
 exports.updateProfile = async (req, res) => {
   try {
-    const { fullName, phone, address, organizationName } = req.body;
+    const {
+      fullName,
+      phone,
+      address,
+      organizationName,
+      preferredVehicle,
+      vehicleRegistration,
+      profilePhotoUrl,
+      isAvailable,
+    } = req.body;
     const user = await User.findById(req.user._id);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -174,6 +187,39 @@ exports.updateProfile = async (req, res) => {
         });
       }
       user.organizationName = organizationName.trim();
+    }
+    if (user.role === 'volunteer') {
+      const supportedVehicles = ['Bicycle', 'Bike', 'Car', 'Van', 'Other'];
+      if (
+        preferredVehicle !== undefined &&
+        preferredVehicle !== '' &&
+        !supportedVehicles.includes(preferredVehicle)
+      ) {
+        return res.status(400).json({ message: 'Invalid preferred vehicle' });
+      }
+      if (preferredVehicle !== undefined) {
+        user.preferredVehicle = preferredVehicle;
+      }
+      if (vehicleRegistration !== undefined) {
+        user.vehicleRegistration = String(vehicleRegistration).trim();
+      }
+      if (profilePhotoUrl !== undefined) {
+        const value = String(profilePhotoUrl).trim();
+        if (value && !/^https?:\/\/\S+$/i.test(value)) {
+          return res.status(400).json({
+            message: 'Profile photo URL must be a valid HTTP or HTTPS URL',
+          });
+        }
+        user.profilePhotoUrl = value;
+      }
+      if (isAvailable !== undefined) {
+        if (typeof isAvailable !== 'boolean') {
+          return res.status(400).json({
+            message: 'Availability must be a boolean value',
+          });
+        }
+        user.isAvailable = isAvailable;
+      }
     }
 
     await user.save();

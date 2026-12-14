@@ -7,6 +7,7 @@ const STATUS_VARIANTS = {
   Pending: 'badge-orange',
   Assigned: 'badge-blue',
   Collected: 'badge-emerald',
+  'In Transit': 'badge-blue',
   Rejected: 'badge-red',
   Cancelled: 'badge-slate',
   Expired: 'badge-red',
@@ -126,7 +127,8 @@ export function getValidNextVolunteerStatuses(currentStatus) {
   const transitions = {
     Approved: ['Assigned'],
     Assigned: ['Collected'],
-    Collected: ['Delivered'],
+    Collected: ['In Transit'],
+    'In Transit': ['Delivered'],
   };
   return transitions[currentStatus] || [];
 }

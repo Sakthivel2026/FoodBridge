@@ -48,6 +48,25 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    preferredVehicle: {
+      type: String,
+      enum: ['', 'Bicycle', 'Bike', 'Car', 'Van', 'Other'],
+      default: '',
+    },
+    vehicleRegistration: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    profilePhotoUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    isAvailable: {
+      type: Boolean,
+      default: true,
+    },
     isActive: {
       type: Boolean,
       default: true,

@@ -1,34 +1,69 @@
 import {
-  CheckCircle2,
-  ClipboardCheck,
-  Clock,
-  MapPin,
+  ArrowRight,
+  Clock3,
+  MapPinned,
   PackageCheck,
-  Truck,
+  Power,
+  WalletCards,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Button from '../../../../common/Button';
 import Dashboard from '../../../../common/Layouts/Dashboard';
 import Loader from '../../../../common/Loader';
-import StatusBadge from '../../../../common/StatusBadge';
 import useAuth from '../../../../hooks/useAuth';
 import { formatDateTime } from '../../../../utils/formatDate';
+import { getFoodImageUrl } from '../../../../utils/Statushealpers';
 import VolunteerService from '../VolunteerService';
+import authService from '../../authService';
+
+const SIX_HOURS = 6 * 60 * 60 * 1000;
+
+const formatMoney = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(Number(amount || 0));
 
 export default function VolunteerDashboad() {
-  const { user } = useAuth();
+  const { user, refreshUser, notify } = useAuth();
+  const [opportunities, setOpportunities] = useState([]);
+  const [urgentCount, setUrgentCount] = useState(0);
   const [tasks, setTasks] = useState([]);
+  const [earnings, setEarnings] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [updatingAvailability, setUpdatingAvailability] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
-    VolunteerService.getMyTasks()
-      .then((data) => {
-        if (active) setTasks(data.tasks || []);
+    Promise.all([
+      VolunteerService.getOpportunities(),
+      VolunteerService.getMyTasks(),
+      VolunteerService.getEarnings(),
+    ])
+      .then(([opportunityData, taskData, earningsData]) => {
+        if (!active) return;
+        const items = opportunityData.opportunities || [];
+        const currentTime = Date.now();
+        setError('');
+        setOpportunities(items);
+        setUrgentCount(
+          items.filter((item) => {
+            const remaining =
+              new Date(item.donation?.collectionDeadline).getTime() -
+              currentTime;
+            return Number.isFinite(remaining) && remaining <= SIX_HOURS;
+          }).length
+        );
+        setTasks(taskData.tasks || []);
+        setEarnings(earningsData);
       })
       .catch((err) => {
-        if (active) setError(err.message);
+        if (active) {
+          setError(err.message || 'Unable to load volunteer dashboard');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -38,199 +73,199 @@ export default function VolunteerDashboad() {
     };
   }, []);
 
-  const stats = {
-    assigned: tasks.length,
-    pendingCollections: tasks.filter((t) =>
-      ['Approved', 'Assigned'].includes(t.status)
-    ).length,
-    completedCollections: tasks.filter((t) =>
-      ['Collected', 'Delivered'].includes(t.status)
-    ).length,
-    pendingDeliveries: tasks.filter((t) => t.status === 'Collected').length,
-    completedDeliveries: tasks.filter((t) => t.status === 'Delivered').length,
+  const toggleAvailability = async () => {
+    setUpdatingAvailability(true);
+    try {
+      await authService.updateProfile({ isAvailable: !user?.isAvailable });
+      await refreshUser();
+      notify(
+        `You are now ${user?.isAvailable ? 'offline' : 'online'}`,
+        'success'
+      );
+    } catch (err) {
+      notify(err.message || 'Unable to update availability', 'error');
+    } finally {
+      setUpdatingAvailability(false);
+    }
   };
 
   return (
     <Dashboard title="Volunteer Dashboard">
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Volunteer Dispatch — {user?.fullName}</h1>
-          <p className="page-subtitle">
-            Manage food pickups, monitor collection deadlines, and confirm NGO
-            handovers.
-          </p>
-        </div>
-        <Link to="/volunteer/my-tasks" className="btn btn-primary">
-          <Truck size={17} /> View All Tasks
-        </Link>
-      </div>
-
-      {error && <div className="alert alert-error">{error}</div>}
-
       {loading ? (
-        <Loader label="Loading your volunteer tasks..." />
+        <Loader label="Loading your volunteer dashboard..." />
       ) : (
         <>
-          <div className="stats-grid">
-            <div className="stat-card">
-              <div>
-                <div className="stat-label">Assigned Tasks</div>
-                <div className="stat-value">{stats.assigned}</div>
-              </div>
-              <div
-                className="stat-icon"
-                style={{ background: '#e0f2fe', color: '#0369a1' }}
-              >
-                <ClipboardCheck size={20} />
-              </div>
+          <div className="volunteer-dashboard-heading">
+            <div>
+              <h1 className="page-title">Delivery opportunities</h1>
+              <p className="page-subtitle">
+                Review approved pickups and help move good food to the people
+                who need it.
+              </p>
             </div>
-
-            <div className="stat-card">
-              <div>
-                <div className="stat-label">Pending Collections</div>
-                <div className="stat-value">{stats.pendingCollections}</div>
-              </div>
-              <div
-                className="stat-icon"
-                style={{ background: '#fef3c7', color: '#b45309' }}
+            <div className="volunteer-dashboard-actions">
+              <span className="volunteer-service-area">
+                {user?.address || 'Service area not set'}
+              </span>
+              <Button
+                variant={user?.isAvailable ? 'primary' : 'outline'}
+                icon={Power}
+                loading={updatingAvailability}
+                onClick={toggleAvailability}
+                aria-pressed={Boolean(user?.isAvailable)}
               >
-                <Clock size={20} />
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div>
-                <div className="stat-label">Completed Collections</div>
-                <div className="stat-value">{stats.completedCollections}</div>
-              </div>
-              <div
-                className="stat-icon"
-                style={{ background: '#d1fae5', color: '#047857' }}
-              >
-                <PackageCheck size={20} />
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div>
-                <div className="stat-label">Pending Deliveries</div>
-                <div className="stat-value">{stats.pendingDeliveries}</div>
-              </div>
-              <div
-                className="stat-icon"
-                style={{ background: '#e0f2fe', color: '#0369a1' }}
-              >
-                <Truck size={20} />
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div>
-                <div className="stat-label">Completed Deliveries</div>
-                <div className="stat-value">{stats.completedDeliveries}</div>
-              </div>
-              <div
-                className="stat-icon"
-                style={{ background: '#dcfce7', color: '#15803d' }}
-              >
-                <CheckCircle2 size={20} />
-              </div>
+                {user?.isAvailable ? 'Online' : 'Go online'}
+              </Button>
             </div>
           </div>
 
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">Recent Task Activity</h3>
-              <Link
-                to="/volunteer/my-tasks"
-                style={{
-                  fontSize: '0.86rem',
-                  fontWeight: 600,
-                  color: 'var(--primary)',
-                }}
-              >
-                Open Task Queue
+          {error && <div className="alert alert-error">{error}</div>}
+
+          <section className="volunteer-overview">
+            <article className="volunteer-map-card">
+              <div className="volunteer-map-icon">
+                <MapPinned size={30} />
+              </div>
+              <div>
+                <strong>Route preview</strong>
+                <p>
+                  Map pins and live routes appear when pickup, destination, and
+                  volunteer coordinates are connected.
+                </p>
+              </div>
+              <span className="volunteer-map-status">Not connected</span>
+            </article>
+            <article className="volunteer-stat-card">
+              <PackageCheck size={24} />
+              <span>Available deliveries</span>
+              <strong>{opportunities.length}</strong>
+            </article>
+            <article className="volunteer-stat-card urgent">
+              <Clock3 size={24} />
+              <span>Urgent before 6 hours</span>
+              <strong>{urgentCount}</strong>
+            </article>
+            <article className="volunteer-stat-card">
+              <WalletCards size={24} />
+              <span>Paid this week</span>
+              <strong>{formatMoney(earnings?.earnings?.weekPaid)}</strong>
+            </article>
+          </section>
+
+          {!user?.preferredVehicle && (
+            <div className="volunteer-info-banner">
+              Add your preferred vehicle before accepting deliveries.{' '}
+              <Link to="/profile">Set up volunteer profile</Link>
+            </div>
+          )}
+          {!user?.isAvailable && (
+            <div className="volunteer-info-banner">
+              You are offline. Switch to Online to accept delivery opportunities.
+            </div>
+          )}
+
+          <section className="volunteer-section">
+            <div className="volunteer-section-heading">
+              <div>
+                <h2>Available deliveries</h2>
+                <p>Approved requests that have not yet been claimed.</p>
+              </div>
+              <Link to="/volunteer/find-deliveries" className="volunteer-text-link">
+                Find deliveries <ArrowRight size={16} />
               </Link>
             </div>
 
-            {tasks.length === 0 ? (
-              <div className="empty-state">
-                <p>No pickup or delivery tasks are assigned to you yet.</p>
+            {opportunities.length === 0 ? (
+              <div className="volunteer-empty-state">
+                <PackageCheck size={28} />
+                <h3>No deliveries available right now</h3>
+                <p>New approved requests will appear here when they need a volunteer.</p>
               </div>
             ) : (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                }}
-              >
-                {tasks.slice(0, 6).map((task) => (
-                  <div
-                    key={task._id}
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: '10px',
-                      border: '1px solid var(--border)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '12px',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '10px',
-                        }}
-                      >
-                        <strong style={{ fontSize: '1rem' }}>
-                          {task.donation?.foodName || 'Food Rescue Task'}
-                        </strong>
-                        <StatusBadge status={task.status} />
-                      </div>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          fontSize: '0.84rem',
-                          color: 'var(--text-secondary)',
-                          marginTop: '5px',
-                        }}
-                      >
-                        <MapPin size={14} color="#15803d" />
+              <div className="volunteer-delivery-grid">
+                {opportunities.slice(0, 3).map((item) => (
+                  <article className="volunteer-delivery-card" key={item._id}>
+                    <div className="volunteer-delivery-card-top">
+                      <img
+                        className="volunteer-food-image"
+                        src={getFoodImageUrl(item.donation)}
+                        alt=""
+                        loading="lazy"
+                      />
+                      <span className="volunteer-urgency">
+                        {formatDateTime(item.donation?.collectionDeadline)}
+                      </span>
+                    </div>
+                    <h3>{item.donation?.foodName || 'Food delivery'}</h3>
+                    <p className="volunteer-quantity">
+                      {item.requestedQuantity} {item.donation?.unit || 'units'}
+                    </p>
+                    <div className="volunteer-route-info">
+                      <div>
+                        <MapPinned size={17} />
                         <span>
-                          Pickup: {task.donation?.pickupAddress} → Dropoff:{' '}
-                          {task.deliveryAddress}
+                          <strong>Pickup</strong>
+                          {item.donation?.pickupAddress || 'Address not provided'}
                         </span>
                       </div>
-                      <div
-                        style={{
-                          fontSize: '0.8rem',
-                          color: '#b45309',
-                          marginTop: '3px',
-                        }}
-                      >
-                        Deadline:{' '}
-                        {formatDateTime(task.donation?.collectionDeadline)}
+                      <div>
+                        <MapPinned size={17} />
+                        <span>
+                          <strong>Destination</strong>
+                          {item.deliveryAddress || item.ngo?.address || 'Address not provided'}
+                        </span>
                       </div>
                     </div>
-
                     <Link
-                      to={`/volunteer/tasks/${task._id}`}
-                      className="btn btn-primary btn-sm"
+                      to="/volunteer/find-deliveries"
+                      className="btn btn-primary volunteer-accept-button"
                     >
-                      Open Task
+                      View opportunity <ArrowRight size={15} />
                     </Link>
-                  </div>
+                  </article>
                 ))}
               </div>
             )}
-          </div>
+          </section>
+
+          <section className="volunteer-section">
+            <div className="volunteer-section-heading">
+              <div>
+                <h2>My active tasks</h2>
+                <p>Track deliveries you have accepted.</p>
+              </div>
+              <Link to="/volunteer/my-tasks" className="volunteer-text-link">
+                View all tasks <ArrowRight size={16} />
+              </Link>
+            </div>
+            {tasks.filter((task) => task.status !== 'Delivered').length === 0 ? (
+              <div className="volunteer-empty-state compact">
+                <p>You do not have any active delivery tasks.</p>
+              </div>
+            ) : (
+              <div className="volunteer-active-list">
+                {tasks
+                  .filter((task) => task.status !== 'Delivered')
+                  .slice(0, 4)
+                  .map((task) => (
+                    <Link
+                      className="volunteer-active-row"
+                      to={`/volunteer/tasks/${task._id}`}
+                      key={task._id}
+                    >
+                      <div>
+                        <strong>{task.donation?.foodName || 'Food delivery'}</strong>
+                        <span>
+                          {task.donation?.pickupAddress || 'Pickup'} →{' '}
+                          {task.deliveryAddress || 'Destination'}
+                        </span>
+                      </div>
+                      <span className="volunteer-status-pill">{task.status}</span>
+                    </Link>
+                  ))}
+              </div>
+            )}
+          </section>
         </>
       )}
     </Dashboard>

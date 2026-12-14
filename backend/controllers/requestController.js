@@ -3,6 +3,13 @@ const Donation = require('../models/Donation');
 const Request = require('../models/Request');
 const { syncExpiredDonations } = require('../utils/expireHelper');
 
+const hideUnacceptedVolunteer = (request) => {
+  if (!['Assigned', 'Collected', 'In Transit', 'Delivered'].includes(request.status)) {
+    request.volunteer = null;
+  }
+  return request;
+};
+
 exports.createRequest = async (req, res) => {
   try {
     await syncExpiredDonations();
@@ -62,7 +69,7 @@ exports.createRequest = async (req, res) => {
     const existingActive = await Request.findOne({
       donation: donation._id,
       ngo: req.user._id,
-      status: { $in: ['Pending', 'Approved', 'Assigned'] },
+      status: { $in: ['Pending', 'Approved', 'Assigned', 'Collected', 'In Transit'] },
     });
 
     if (existingActive) {
@@ -162,8 +169,12 @@ exports.getMyRequests = async (req, res) => {
         populate: { path: 'donor', select: 'fullName email phone address' },
       })
       .populate('donor', 'fullName email phone address')
-      .populate('volunteer', 'fullName email phone')
+      .populate(
+        'volunteer',
+        'fullName phone profilePhotoUrl preferredVehicle'
+      )
       .sort({ createdAt: -1 });
+    requests = requests.map(hideUnacceptedVolunteer);
 
     if (search) {
       const term = search.toLowerCase();
@@ -185,10 +196,13 @@ exports.getDonorRequests = async (req, res) => {
     const requests = await Request.find({ donor: req.user._id })
       .populate('donation')
       .populate('ngo', 'fullName organizationName email phone address')
-      .populate('volunteer', 'fullName email phone')
+      .populate(
+        'volunteer',
+        'fullName phone profilePhotoUrl preferredVehicle'
+      )
       .sort({ createdAt: -1 });
 
-    return res.json({ requests });
+    return res.json({ requests: requests.map(hideUnacceptedVolunteer) });
   } catch (error) {
     return res
       .status(500)
@@ -202,12 +216,16 @@ exports.getRequestById = async (req, res) => {
       .populate('donation')
       .populate('donor', 'fullName email phone address')
       .populate('ngo', 'fullName organizationName email phone address')
-      .populate('volunteer', 'fullName email phone address')
+      .populate(
+        'volunteer',
+        'fullName phone address profilePhotoUrl preferredVehicle'
+      )
       .populate('statusHistory.updatedBy', 'fullName role');
 
     if (!request) {
       return res.status(404).json({ message: 'Request not found' });
     }
+    hideUnacceptedVolunteer(request);
 
     const userId = String(req.user._id);
     const isAdmin = req.user.role === 'admin';
@@ -266,7 +284,7 @@ exports.decideRequest = async (req, res) => {
 
     if (decision === 'Approved') {
       if (
-        ['Cancelled', 'Expired', 'Collected', 'Delivered'].includes(
+        ['Cancelled', 'Expired', 'Collected', 'In Transit', 'Delivered'].includes(
           donation.status
         )
       ) {

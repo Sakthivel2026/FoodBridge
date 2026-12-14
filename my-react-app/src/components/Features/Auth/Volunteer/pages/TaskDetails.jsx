@@ -22,6 +22,7 @@ import {
   isDeadlinePassed,
 } from '../../../../utils/Statushealpers';
 import VolunteerService from '../VolunteerService';
+import DeliveryMapPreview from '../components/DeliveryMapPreview';
 
 export default function TaskDetails() {
   const { id } = useParams();
@@ -240,6 +241,17 @@ export default function TaskDetails() {
                   </div>
                 </div>
 
+                <DeliveryMapPreview />
+                <div className="volunteer-payment-note">
+                  Vehicle: {task.volunteerVehicle || 'Not recorded'} · Estimated
+                  payout:{' '}
+                  {task.estimatedPayout == null
+                    ? 'Not configured'
+                    : `₹${Number(task.estimatedPayout).toLocaleString('en-IN')}`}
+                  {task.confirmedPayout != null &&
+                    ` · Confirmed: ₹${Number(task.confirmedPayout).toLocaleString('en-IN')}`}
+                </div>
+
                 <div
                   style={{
                     marginTop: '14px',
@@ -281,6 +293,16 @@ export default function TaskDetails() {
                       onClick={() => handleTransition('Collected')}
                     >
                       Mark as Collected
+                    </Button>
+                  )}
+
+                  {nextStatuses.includes('In Transit') && (
+                    <Button
+                      icon={Truck}
+                      loading={updating}
+                      onClick={() => handleTransition('In Transit')}
+                    >
+                      Mark as In Transit
                     </Button>
                   )}
 

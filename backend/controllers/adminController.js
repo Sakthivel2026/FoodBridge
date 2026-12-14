@@ -431,6 +431,11 @@ exports.assignVolunteer = async (req, res) => {
         message: `Cannot assign a volunteer when request status is "${request.status}"`,
       });
     }
+    if (request.status === 'Assigned') {
+      return res.status(409).json({
+        message: 'This delivery has already been accepted by a volunteer',
+      });
+    }
 
     const donation = await Donation.findById(request.donation);
     if (!donation) {
@@ -438,7 +443,7 @@ exports.assignVolunteer = async (req, res) => {
     }
 
     if (
-      ['Cancelled', 'Expired', 'Collected', 'Delivered'].includes(
+      ['Cancelled', 'Expired', 'Collected', 'In Transit', 'Delivered'].includes(
         donation.status
       ) ||
       new Date(donation.collectionDeadline) <= new Date()
@@ -448,20 +453,34 @@ exports.assignVolunteer = async (req, res) => {
       });
     }
 
-    if (request.status === 'Pending') {
+    const requestStatus = request.status;
+    if (requestStatus === 'Pending') {
       donation.approvedRequest = request._id;
     }
 
-    request.volunteer = volunteer._id;
-    // Set to 'Approved' so the volunteer explicitly accepts the assignment
-    // via TaskDetails ("Accept Assigned Task" -> 'Assigned')
-    request.status = 'Approved';
-    request.statusHistory.push({
-      status: 'Approved',
-      note: `Volunteer ${volunteer.fullName} assigned by Admin (awaiting volunteer acceptance)`,
-      updatedBy: req.user._id,
-    });
-    await request.save();
+    const assignedRequest = await Request.findOneAndUpdate(
+      {
+        _id: request._id,
+        status: requestStatus,
+        volunteer: request.volunteer || null,
+      },
+      {
+        $set: { volunteer: volunteer._id, status: 'Approved' },
+        $push: {
+          statusHistory: {
+            status: 'Approved',
+            note: `Volunteer ${volunteer.fullName} assigned by Admin (awaiting volunteer acceptance)`,
+            updatedBy: req.user._id,
+          },
+        },
+      },
+      { new: true, runValidators: true }
+    );
+    if (!assignedRequest) {
+      return res.status(409).json({
+        message: 'This request changed while the volunteer was being assigned. Refresh and retry.',
+      });
+    }
 
     donation.assignedVolunteer = volunteer._id;
     if (donation.remainingQuantity === 0) {
@@ -476,7 +495,7 @@ exports.assignVolunteer = async (req, res) => {
 
     return res.json({
       message: `Volunteer ${volunteer.fullName} assigned successfully`,
-      request,
+      request: assignedRequest,
     });
   } catch (error) {
     return res

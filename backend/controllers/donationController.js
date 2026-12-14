@@ -299,8 +299,16 @@ exports.getMyDonations = async (req, res) => {
     const donationIds = donations.map((d) => d._id);
     const requests = await Request.find({ donation: { $in: donationIds } })
       .populate('ngo', 'fullName organizationName phone email address')
-      .populate('volunteer', 'fullName phone email')
+      .populate(
+        'volunteer',
+        'fullName phone profilePhotoUrl preferredVehicle'
+      )
       .sort({ createdAt: -1 });
+    requests.forEach((request) => {
+      if (!['Assigned', 'Collected', 'In Transit', 'Delivered'].includes(request.status)) {
+        request.volunteer = null;
+      }
+    });
 
     return res.json({ donations, requests });
   } catch (error) {
@@ -330,8 +338,16 @@ exports.getDonationById = async (req, res) => {
 
     const allRequests = await Request.find({ donation: donation._id })
       .populate('ngo', 'fullName organizationName email phone address')
-      .populate('volunteer', 'fullName email phone')
+      .populate(
+        'volunteer',
+        'fullName phone profilePhotoUrl preferredVehicle'
+      )
       .sort({ createdAt: -1 });
+    allRequests.forEach((request) => {
+      if (!['Assigned', 'Collected', 'In Transit', 'Delivered'].includes(request.status)) {
+        request.volunteer = null;
+      }
+    });
 
     const ngoHasRequest =
       req.user.role === 'ngo' &&

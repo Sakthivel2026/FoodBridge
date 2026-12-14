@@ -24,7 +24,9 @@ import Register from '../Features/Auth/Pages/Register';
 import Settings from '../Features/Auth/Pages/Settings';
 import MyTask from '../Features/Auth/Volunteer/pages/MyTask';
 import TaskDetails from '../Features/Auth/Volunteer/pages/TaskDetails';
+import FindDeliveries from '../Features/Auth/Volunteer/pages/FindDeliveries';
 import VolunteerDashboad from '../Features/Auth/Volunteer/pages/VolunteerDashboad';
+import VolunteerEarnings from '../Features/Auth/Volunteer/pages/VolunteerEarnings';
 import useAuth from '../hooks/useAuth';
 import { ROLE_DASHBOARD_PATHS, USER_ROLES } from '../utils/constant';
 import ProductedRoute from './ProductedRoute';
@@ -93,7 +95,9 @@ export default function AppRouts() {
           element={<RoleBasedRoutes allowedRoles={[USER_ROLES.VOLUNTEER]} />}
         >
           <Route path="/volunteer/dashboard" element={<VolunteerDashboad />} />
+          <Route path="/volunteer/find-deliveries" element={<FindDeliveries />} />
           <Route path="/volunteer/my-tasks" element={<MyTask />} />
+          <Route path="/volunteer/earnings" element={<VolunteerEarnings />} />
           <Route path="/volunteer/tasks/:id" element={<TaskDetails />} />
         </Route>
 

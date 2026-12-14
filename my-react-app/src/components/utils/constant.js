@@ -44,6 +44,7 @@ export const DONATION_STATUSES = [
   'Approved',
   'Assigned',
   'Collected',
+  'In Transit',
   'Delivered',
   'Cancelled',
   'Expired',
@@ -56,5 +57,6 @@ export const REQUEST_STATUSES = [
   'Cancelled',
   'Assigned',
   'Collected',
+  'In Transit',
   'Delivered',
 ];

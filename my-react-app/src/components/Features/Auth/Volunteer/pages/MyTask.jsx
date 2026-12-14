@@ -7,7 +7,15 @@ import StatusBadge from '../../../../common/StatusBadge';
 import { formatDateTime } from '../../../../utils/formatDate';
 import VolunteerService from '../VolunteerService';
 
-const TASK_FILTERS = ['All', 'Assigned', 'Pending', 'Collected', 'Delivered'];
+const TASK_FILTERS = [
+  'All',
+  'Accepted',
+  'Pickup Pending',
+  'Picked Up',
+  'In Transit',
+  'Delivered',
+  'Cancelled',
+];
 
 export default function MyTask() {
   const [tasks, setTasks] = useState([]);
@@ -34,17 +42,25 @@ export default function MyTask() {
 
   const filteredTasks = useMemo(() => {
     if (filter === 'All') return tasks;
-    if (filter === 'Pending') {
-      return tasks.filter((t) => ['Approved', 'Assigned'].includes(t.status));
+    if (filter === 'Accepted') {
+      return tasks.filter((task) =>
+        ['Assigned', 'Collected', 'In Transit', 'Delivered'].includes(task.status)
+      );
     }
-    return tasks.filter((t) => t.status === filter);
+    const statusByFilter = {
+      'Pickup Pending': 'Assigned',
+      'Picked Up': 'Collected',
+    };
+    return tasks.filter(
+      (task) => task.status === (statusByFilter[filter] || filter)
+    );
   }, [tasks, filter]);
 
   return (
     <Dashboard title="My Tasks">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Assigned Pickup & Delivery Tasks</h1>
+          <h1 className="page-title">My delivery tasks</h1>
           <p className="page-subtitle">
             Review pickup and delivery locations, deadlines, and donor/NGO
             contacts.

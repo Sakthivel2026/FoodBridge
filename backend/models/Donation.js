@@ -112,6 +112,7 @@ const donationSchema = new mongoose.Schema(
         'Approved',
         'Assigned',
         'Collected',
+        'In Transit',
         'Delivered',
         'Cancelled',
         'Expired',

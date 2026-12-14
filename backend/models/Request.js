@@ -38,6 +38,31 @@ const requestSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    volunteerVehicle: {
+      type: String,
+      enum: ['', 'Bicycle', 'Bike', 'Car', 'Van', 'Other'],
+      default: '',
+    },
+    routeDistanceKm: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    estimatedPayout: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    confirmedPayout: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    payoutStatus: {
+      type: String,
+      enum: ['Not configured', 'Pending', 'Paid'],
+      default: 'Not configured',
+    },
     requestedQuantity: {
       type: Number,
       required: [true, 'Requested quantity is required'],
@@ -76,6 +101,7 @@ const requestSchema = new mongoose.Schema(
         'Rejected',
         'Cancelled',
         'Assigned',
+        'In Transit',
         'Collected',
         'Delivered',
       ],

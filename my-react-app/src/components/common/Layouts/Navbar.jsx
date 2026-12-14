@@ -1,6 +1,7 @@
 import {
   Bell,
   ChevronDown,
+  Handshake,
   LogOut,
   Menu,
   Settings,
@@ -20,6 +21,10 @@ export default function Navbar({ onToggleSidebar, pageTitle = 'Dashboard' }) {
   const rightRef = useRef(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const isVolunteer = user?.role === 'volunteer';
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const initials = (user?.fullName || 'U')
     .split(' ')
     .map((p) => p[0])
@@ -56,7 +61,7 @@ export default function Navbar({ onToggleSidebar, pageTitle = 'Dashboard' }) {
   };
 
   return (
-    <header className="app-topbar">
+    <header className={`app-topbar ${isVolunteer ? 'volunteer-topbar' : ''}`}>
       <div className="topbar-left">
         <button
           type="button"
@@ -69,17 +74,25 @@ export default function Navbar({ onToggleSidebar, pageTitle = 'Dashboard' }) {
 
         <div className="topbar-greeting">
           <div className="topbar-greeting-badge">
-            <Sprout size={20} />
+            {isVolunteer ? <Handshake size={20} /> : <Sprout size={20} />}
           </div>
           <div>
             <div className="topbar-greeting-title">
-              Hello, {user?.fullName || 'Partner'}!
+              {isVolunteer
+                ? `${greeting}, ${user?.fullName?.split(' ')[0] || 'Volunteer'}!`
+                : `Hello, ${user?.fullName || 'Partner'}!`}
             </div>
             <div className="topbar-greeting-sub">
-              Let&apos;s fight food waste together ·{' '}
-              <span style={{ fontWeight: 600, color: 'var(--primary)' }}>
-                {pageTitle}
-              </span>
+              {isVolunteer ? (
+                'Turn surplus food into meals that matter.'
+              ) : (
+                <>
+                  Let&apos;s fight food waste together ·{' '}
+                  <span style={{ fontWeight: 600, color: 'var(--primary)' }}>
+                    {pageTitle}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -187,12 +200,16 @@ export default function Navbar({ onToggleSidebar, pageTitle = 'Dashboard' }) {
             }}
             aria-expanded={showProfileMenu}
           >
-            <div
-              className="user-avatar"
-              style={{ background: '#123B2A', color: '#A3E635' }}
-            >
-              {initials}
-            </div>
+            {user?.profilePhotoUrl ? (
+              <img className="user-avatar" src={user.profilePhotoUrl} alt="" />
+            ) : (
+              <div
+                className="user-avatar"
+                style={{ background: '#123B2A', color: '#A3E635' }}
+              >
+                {initials}
+              </div>
+            )}
             <div className="user-meta" style={{ textAlign: 'left' }}>
               <span className="user-name">{user?.fullName}</span>
               <span className="user-role">
