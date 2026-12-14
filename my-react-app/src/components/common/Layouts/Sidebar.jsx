@@ -8,11 +8,13 @@ import {
   Package,
   PlusCircle,
   Repeat,
+  Search,
   Settings,
   Truck,
   UserCircle,
   Users,
   UtensilsCrossed,
+  WalletCards,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
@@ -35,7 +37,9 @@ const ROLE_LINKS = {
   ],
   volunteer: [
     { to: '/volunteer/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/volunteer/find-deliveries', label: 'Find Deliveries', icon: Search },
     { to: '/volunteer/my-tasks', label: 'My Tasks', icon: Truck },
+    { to: '/volunteer/earnings', label: 'Earnings', icon: WalletCards },
   ],
   admin: [
     { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -122,7 +126,9 @@ export default function Sidebar({ isOpen, onClose }) {
         className={`sidebar-backdrop ${isOpen ? 'open' : ''}`}
         onClick={onClose}
       />
-      <aside className={`app-sidebar ${isOpen ? 'open' : ''}`}>
+      <aside
+        className={`app-sidebar ${user?.role === 'volunteer' ? 'volunteer-sidebar' : ''} ${isOpen ? 'open' : ''}`}
+      >
         <Link
           to="/"
           onClick={onClose}
