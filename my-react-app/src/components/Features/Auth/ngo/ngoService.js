@@ -1,6 +1,11 @@
 import api from '../../../Services/api';
 
 const ngoService = {
+  async getPublicStats() {
+    const { data } = await api.get('/donations/stats');
+    return data;
+  },
+
   async getPublicAvailableFood(params = {}) {
     const { data } = await api.get('/donations/public', { params });
     return data;

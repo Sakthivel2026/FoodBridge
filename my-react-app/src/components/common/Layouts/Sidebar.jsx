@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  HeartHandshake,
   Inbox,
   LayoutDashboard,
   Leaf,
@@ -7,14 +8,16 @@ import {
   Package,
   PlusCircle,
   Repeat,
+  Settings,
   Truck,
+  UserCircle,
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
-import { ROLE_DASHBOARD_PATHS, ROLE_LABELS } from '../../utils/constant';
+import { ROLE_DASHBOARD_PATHS } from '../../utils/constant';
 import Button from '../Button';
 import Input from '../Input';
 import Model from '../Model';
@@ -43,9 +46,9 @@ const ROLE_LINKS = {
 };
 
 const PORTAL_SWITCH_OPTIONS = [
-  { role: 'donor', label: 'Donate Food' },
-  { role: 'ngo', label: 'Request Food' },
-  { role: 'volunteer', label: 'Volunteer' },
+  { role: 'donor', label: 'Donor Portal' },
+  { role: 'ngo', label: 'NGO Portal' },
+  { role: 'volunteer', label: 'Volunteer Portal' },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
@@ -64,8 +67,9 @@ export default function Sidebar({ isOpen, onClose }) {
     navigate('/login');
   };
 
-  const handlePortalSwitch = async (targetRole) => {
+  const handlePortalSwitch = async (targetRole, targetRoute) => {
     if (targetRole === user?.role) {
+      if (targetRoute) navigate(targetRoute);
       onClose?.();
       return;
     }
@@ -81,9 +85,10 @@ export default function Sidebar({ isOpen, onClose }) {
       await switchRole(targetRole, user?.organizationName || '');
       onClose?.();
       navigate(
-        targetRole === 'ngo'
-          ? '/ngo/available-food'
-          : ROLE_DASHBOARD_PATHS[targetRole]
+        targetRoute ||
+          (targetRole === 'ngo'
+            ? '/ngo/available-food'
+            : ROLE_DASHBOARD_PATHS[targetRole])
       );
     } catch (err) {
       notify(err.message, 'error');
@@ -125,13 +130,11 @@ export default function Sidebar({ isOpen, onClose }) {
           title="Go to Home Page"
         >
           <div className="sidebar-brand-icon">
-            <Leaf size={20} />
+            <Leaf size={21} />
           </div>
           <div className="sidebar-brand-text">
             <span className="sidebar-brand-title">FoodBridge</span>
-            <span className="sidebar-brand-role">
-              {ROLE_LABELS[user?.role] || 'Portal'}
-            </span>
+            <span className="sidebar-brand-role">Share • Support • Reduce</span>
           </div>
         </Link>
 
@@ -152,75 +155,125 @@ export default function Sidebar({ isOpen, onClose }) {
               </NavLink>
             );
           })}
-        </nav>
 
-        {user?.role && user.role !== 'admin' && (
-          <div
-            style={{
-              padding: '12px',
-              borderTop: '1px solid var(--border)',
-            }}
+          {user?.role === 'ngo' && (
+            <button
+              type="button"
+              disabled={switching}
+              onClick={() => handlePortalSwitch('donor', '/donor/my-donations')}
+              className="sidebar-link"
+              title="Switch to Donor Portal to manage donations"
+            >
+              <HeartHandshake size={18} />
+              <span>My Donations</span>
+            </button>
+          )}
+
+          <NavLink
+            to="/profile"
+            onClick={onClose}
+            className={({ isActive }) =>
+              `sidebar-link ${isActive ? 'active' : ''}`
+            }
           >
+            <UserCircle size={18} />
+            <span>Profile</span>
+          </NavLink>
+
+          <NavLink
+            to="/settings"
+            onClick={onClose}
+            className={({ isActive }) =>
+              `sidebar-link ${isActive ? 'active' : ''}`
+            }
+          >
+            <Settings size={18} />
+            <span>Settings</span>
+          </NavLink>
+
+          {user?.role && user.role !== 'admin' && user.role !== 'ngo' && (
             <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                color: 'var(--text-secondary)',
-                marginBottom: '8px',
-                paddingLeft: '4px',
+                marginTop: '10px',
+                paddingTop: '10px',
+                borderTop: '1px solid rgba(255,255,255,0.08)',
               }}
             >
-              <Repeat size={13} /> Switch Portal
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              {PORTAL_SWITCH_OPTIONS.map((opt) => {
-                const isCurrent = user.role === opt.role;
-                return (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  color: 'rgba(232,240,232,0.58)',
+                  marginBottom: '6px',
+                  paddingLeft: '10px',
+                }}
+              >
+                <Repeat size={12} /> Switch Portal
+              </div>
+              {PORTAL_SWITCH_OPTIONS.filter((o) => o.role !== user.role).map(
+                (opt) => (
                   <button
                     key={opt.role}
                     type="button"
-                    disabled={switching || isCurrent}
+                    disabled={switching}
                     onClick={() => handlePortalSwitch(opt.role)}
-                    className={`sidebar-link ${isCurrent ? 'active' : ''}`}
-                    style={{
-                      width: '100%',
-                      border: 'none',
-                      background: isCurrent
-                        ? 'var(--primary-soft)'
-                        : 'transparent',
-                      cursor: isCurrent ? 'default' : 'pointer',
-                      padding: '8px 12px',
-                      fontSize: '0.84rem',
-                      textAlign: 'left',
-                    }}
+                    className="sidebar-link"
+                    style={{ fontSize: '0.84rem', padding: '8px 14px' }}
                   >
                     <span>{opt.label}</span>
                   </button>
-                );
-              })}
+                )
+              )}
             </div>
-          </div>
-        )}
+          )}
+        </nav>
+
+        <div className="sidebar-eco-card">
+          <svg
+            width="58"
+            height="58"
+            viewBox="0 0 64 64"
+            fill="none"
+            style={{ margin: '0 auto' }}
+            aria-hidden="true"
+          >
+            <circle cx="32" cy="34" r="22" fill="#1D6040" stroke="#A3E635" strokeWidth="2" />
+            <path
+              d="M19 28C22 23 29 22 33 27C36 31 31 37 26 39C21 41 16 34 19 28Z"
+              fill="#A3E635"
+              opacity="0.88"
+            />
+            <path
+              d="M36 35C41 33 48 36 48 42C48 47 41 51 36 48C32 45 32 37 36 35Z"
+              fill="#A3E635"
+              opacity="0.78"
+            />
+            <path
+              d="M32 14C32 14 25 8 20 11C20 17 27 20 32 14Z"
+              fill="#A3E635"
+            />
+            <path
+              d="M32 14C32 14 39 8 44 11C44 17 37 20 32 14Z"
+              fill="#84CC16"
+            />
+          </svg>
+          <p className="sidebar-eco-text">
+            Together, we can <strong>reduce food waste.</strong>
+          </p>
+        </div>
 
         <div className="sidebar-footer">
           <button
             type="button"
-            className="sidebar-link"
-            style={{
-              width: '100%',
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              color: 'var(--danger)',
-            }}
+            className="sidebar-signout-btn"
             onClick={handleLogout}
           >
-            <LogOut size={18} />
+            <LogOut size={17} />
             <span>Sign Out</span>
           </button>
         </div>

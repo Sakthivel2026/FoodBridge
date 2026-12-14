@@ -6,6 +6,10 @@ import Dashboard from '../../../../common/Layouts/Dashboard';
 import Loader from '../../../../common/Loader';
 import StatusBadge from '../../../../common/StatusBadge';
 import { formatDateTime } from '../../../../utils/formatDate';
+import {
+  formatCurrency,
+  getFoodImageUrl,
+} from '../../../../utils/Statushealpers';
 import ngoService from '../ngoService';
 
 export default function RequestDetails() {
@@ -57,20 +61,39 @@ export default function RequestDetails() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div className="card">
                 <div className="card-header">
-                  <div>
-                    <h3 className="card-title">
-                      {request.donation?.foodName || 'Food Donation'}
-                    </h3>
-                    <span
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <img
+                      src={getFoodImageUrl(request.donation)}
+                      alt={request.donation?.foodName || 'Food'}
                       style={{
-                        fontSize: '0.82rem',
-                        color: 'var(--text-secondary)',
+                        width: '56px',
+                        height: '56px',
+                        borderRadius: '12px',
+                        objectFit: 'cover',
+                        flexShrink: 0,
                       }}
-                    >
-                      {request.donation?.category}
-                    </span>
+                    />
+                    <div>
+                      <h3 className="card-title">
+                        {request.donation?.foodName || 'Food Donation'}
+                      </h3>
+                      <span
+                        style={{
+                          fontSize: '0.82rem',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        {request.donation?.category}
+                      </span>
+                    </div>
                   </div>
-                  <StatusBadge status={request.status} />
+                  <StatusBadge
+                    status={
+                      request.status === 'Delivered'
+                        ? 'Completed'
+                        : request.status
+                    }
+                  />
                 </div>
 
                 <div className="form-grid-2" style={{ gap: '12px' }}>
@@ -79,6 +102,20 @@ export default function RequestDetails() {
                     <div style={{ fontWeight: 600 }}>
                       {request.requestedQuantity}{' '}
                       {request.donation?.unit || 'units'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="stat-label">Total Cost</div>
+                    <div
+                      style={{
+                        fontWeight: 700,
+                        color:
+                          request.totalAmount > 0 ? '#c2410c' : '#15803d',
+                      }}
+                    >
+                      {request.totalAmount > 0
+                        ? formatCurrency(request.totalAmount)
+                        : 'FREE'}
                     </div>
                   </div>
                   <div>

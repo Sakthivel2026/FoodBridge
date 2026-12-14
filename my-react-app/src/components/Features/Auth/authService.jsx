@@ -20,6 +20,16 @@ const authService = {
     const { data } = await api.post('/auth/switch-role', payload);
     return data;
   },
+
+  async updateProfile(payload) {
+    const { data } = await api.put('/auth/profile', payload);
+    return data;
+  },
+
+  async changePassword(payload) {
+    const { data } = await api.patch('/auth/change-password', payload);
+    return data;
+  },
 };
 
 export default authService;

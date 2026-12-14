@@ -1,123 +1,114 @@
-import { Calendar, Clock, MapPin, Package, UtensilsCrossed } from 'lucide-react';
-import { formatDateTime } from '../../utils/formatDate';
-import StatusBadge from '../StatusBadge';
+import { Clock, MapPin, Package, Store } from 'lucide-react';
+import {
+  formatCurrency,
+  getExpiryStatus,
+  getFoodImageUrl,
+} from '../../utils/Statushealpers';
 
-export default function FoodCart({ donation, actions, showDonor = true }) {
+export default function FoodCart({
+  donation,
+  actions,
+  showDonor = true,
+  compact = false,
+}) {
   const donorName = donation.donor?.fullName || 'Verified Donor';
+  const isFree = donation.isFree !== false;
+  const priceLabel = isFree ? 'Free' : formatCurrency(donation.pricePerUnit);
+  const expiry = getExpiryStatus(donation.collectionDeadline);
+  const availableQty = donation.remainingQuantity ?? donation.quantity;
 
   return (
-    <article className="food-card">
-      <div className="food-card-media">
-        {donation.imageUrl ? (
-          <img src={donation.imageUrl} alt={donation.foodName} />
-        ) : (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '6px',
-              color: 'var(--text-secondary)',
-            }}
-          >
-            <UtensilsCrossed size={32} color="#15803d" />
-            <span style={{ fontSize: '0.78rem', fontWeight: 500 }}>
-              {donation.category}
-            </span>
-          </div>
+    <article className="market-food-card">
+      <div
+        className="market-food-media"
+        style={compact ? { height: '132px' } : undefined}
+      >
+        <img
+          src={getFoodImageUrl(donation)}
+          alt={donation.foodName}
+          loading="lazy"
+        />
+        <span className={`market-price-badge ${isFree ? 'free' : 'paid'}`}>
+          {priceLabel}
+        </span>
+        {!compact && donation.category && (
+          <span className="market-category-chip">{donation.category}</span>
         )}
-        <div style={{ position: 'absolute', top: 10, right: 10 }}>
-          <StatusBadge status={donation.status} />
-        </div>
       </div>
 
-      <div className="food-card-body">
-        <div>
+      <div className="market-food-body">
+        <h3 className="market-food-title">{donation.foodName}</h3>
+
+        {!compact && donation.description && (
+          <p
+            style={{
+              fontSize: '0.82rem',
+              color: 'var(--text-secondary)',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              marginBottom: '2px',
+            }}
+          >
+            {donation.description}
+          </p>
+        )}
+
+        <div className="market-food-meta">
+          <MapPin size={14} color="#59665D" style={{ flexShrink: 0 }} />
           <span
             style={{
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              color: 'var(--primary)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
             }}
+            title={donation.pickupAddress}
           >
-            {donation.category}
+            {donation.pickupAddress}
           </span>
-          <h3
-            style={{
-              fontSize: '1.08rem',
-              fontWeight: 700,
-              marginTop: '2px',
-              color: 'var(--text-main)',
-            }}
-          >
-            {donation.foodName}
-          </h3>
         </div>
 
-        <p
-          style={{
-            fontSize: '0.86rem',
-            color: 'var(--text-secondary)',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {donation.description}
-        </p>
+        {!compact && showDonor && (
+          <div className="market-food-meta">
+            <Store size={14} color="#1D6040" style={{ flexShrink: 0 }} />
+            <span>{donorName}</span>
+          </div>
+        )}
 
         <div
           style={{
             display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-            fontSize: '0.83rem',
-            color: 'var(--text-secondary)',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+            flexWrap: 'wrap',
             marginTop: 'auto',
+            paddingTop: '4px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-            <Package size={15} color="#15803d" />
-            <span>
-              <strong>
-                {donation.remainingQuantity ?? donation.quantity}
-              </strong>{' '}
-              of {donation.quantity} {donation.unit} available
-            </span>
-          </div>
+          <span className={`expiry-pill ${expiry.tone}`}>
+            <Clock size={14} />
+            {expiry.text}
+          </span>
 
-          {showDonor && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <MapPin size={15} color="#15803d" />
-              <span>
-                {donorName} · {donation.pickupAddress}
-              </span>
-            </div>
-          )}
-
-          {!showDonor && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <MapPin size={15} color="#15803d" />
-              <span>{donation.pickupAddress}</span>
-            </div>
-          )}
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-            <Clock size={15} color="#64748b" />
-            <span>Prep: {formatDateTime(donation.preparationTime)}</span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-            <Calendar size={15} color="#f59e0b" />
-            <span>Deadline: {formatDateTime(donation.collectionDeadline)}</span>
-          </div>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              color: 'var(--primary)',
+            }}
+          >
+            <Package size={13} />
+            {availableQty} {donation.unit}
+          </span>
         </div>
       </div>
 
-      {actions && <div className="food-card-footer">{actions}</div>}
+      {actions && <div className="market-food-actions">{actions}</div>}
     </article>
   );
 }

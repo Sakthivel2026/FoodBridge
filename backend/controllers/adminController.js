@@ -449,15 +449,6 @@ exports.assignVolunteer = async (req, res) => {
     }
 
     if (request.status === 'Pending') {
-      if (request.requestedQuantity > donation.remainingQuantity) {
-        return res.status(400).json({
-          message: 'Insufficient remaining quantity on this donation',
-        });
-      }
-      donation.remainingQuantity = Math.max(
-        0,
-        donation.remainingQuantity - request.requestedQuantity
-      );
       donation.approvedRequest = request._id;
     }
 

@@ -4,6 +4,7 @@ const {
   createDonation,
   getAvailableDonations,
   getPublicDonations,
+  getPublicStats,
   getMyDonations,
   getDonationById,
   updateDonation,
@@ -13,6 +14,7 @@ const { protect, authorize } = require('../middleware/authMiddleware');
 const validateObjectId = require('../middleware/validateObjectId');
 
 router.get('/public', getPublicDonations);
+router.get('/stats', getPublicStats);
 
 router.use(protect);
 

@@ -9,10 +9,19 @@ import {
   User,
 } from 'lucide-react';
 import { formatDateTime } from '../../utils/formatDate';
+import {
+  formatCurrency,
+  getExpiryStatus,
+  getFoodImageUrl,
+} from '../../utils/Statushealpers';
 import StatusBadge from '../StatusBadge';
 
 export default function FoodDetails({ donation }) {
   if (!donation) return null;
+
+  const isFree = donation.isFree !== false;
+  const expiry = getExpiryStatus(donation.collectionDeadline);
+  const imageSrc = getFoodImageUrl(donation);
 
   return (
     <div className="card">
@@ -30,36 +39,53 @@ export default function FoodDetails({ donation }) {
           <span
             style={{
               fontSize: '0.78rem',
-              fontWeight: 600,
-              color: 'var(--primary)',
+              fontWeight: 700,
+              color: 'var(--secondary)',
               textTransform: 'uppercase',
             }}
           >
             {donation.category}
           </span>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, marginTop: '4px' }}>
+          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '4px' }}>
             {donation.foodName}
           </h2>
         </div>
-        <StatusBadge status={donation.status} />
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span
+            className="status-badge"
+            style={{
+              background: isFree ? '#22c55e' : 'var(--accent-orange)',
+              color: '#ffffff',
+              fontSize: '0.82rem',
+            }}
+          >
+            {isFree
+              ? 'FREE'
+              : `${formatCurrency(donation.pricePerUnit)} / ${donation.unit}`}
+          </span>
+          <span className={`expiry-pill ${expiry.tone}`} style={{ padding: '4px 10px', borderRadius: '999px', background: 'var(--bg)' }}>
+            {expiry.text}
+          </span>
+          <StatusBadge status={donation.status} />
+        </div>
       </div>
 
-      {donation.imageUrl && (
-        <div
-          style={{
-            marginBottom: '16px',
-            borderRadius: '10px',
-            overflow: 'hidden',
-            maxHeight: '280px',
-          }}
-        >
-          <img
-            src={donation.imageUrl}
-            alt={donation.foodName}
-            style={{ width: '100%', height: '260px', objectFit: 'cover' }}
-          />
-        </div>
-      )}
+      <div
+        style={{
+          marginBottom: '16px',
+          borderRadius: '14px',
+          overflow: 'hidden',
+          maxHeight: '280px',
+          background: 'var(--surface-muted)',
+        }}
+      >
+        <img
+          src={imageSrc}
+          alt={donation.foodName}
+          style={{ width: '100%', height: '260px', objectFit: 'cover' }}
+        />
+      </div>
 
       <p
         style={{

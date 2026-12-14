@@ -1,200 +1,179 @@
-import { Eye, Send } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, UtensilsCrossed, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import Button from '../../../../common/Button';
 import FoodCart from '../../../../common/Food/FoodCart';
 import FoodFilters from '../../../../common/Food/FoodFilters';
-import Input from '../../../../common/Input';
 import Dashboard from '../../../../common/Layouts/Dashboard';
 import Loader from '../../../../common/Loader';
-import Model from '../../../../common/Model';
-import useAuth from '../../../../hooks/useAuth';
 import { isDonationEligibleForRequest } from '../../../../utils/Statushealpers';
+import RequestFoodModal from '../components/RequestFoodModal';
 import ngoService from '../ngoService';
 
 export default function AvailableFood() {
-  const { user, notify } = useAuth();
+  const navigate = useNavigate();
+
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
+  const [pricing, setPricing] = useState('all');
   const [location, setLocation] = useState('');
   const [minQuantity, setMinQuantity] = useState('');
-  const [sort, setSort] = useState('deadline_asc');
+  const [sort, setSort] = useState('newest');
 
   const [selectedDonation, setSelectedDonation] = useState(null);
-  const [reqForm, setReqForm] = useState({
-    requestedQuantity: '',
-    expectedCollectionDetails: '',
-    deliveryAddress: user?.address || '',
-    message: '',
-  });
-  const [submitting, setSubmitting] = useState(false);
+  const [toastBanner, setToastBanner] = useState('');
 
-  const loadFood = useCallback(async () => {
-    setLoading(true);
+  const fetchAvailable = useCallback(async () => {
     setError('');
     try {
-      const data = await ngoService.getAvailableFood();
+      const data = await ngoService.getAvailableFood({
+        search: search || undefined,
+        category: category !== 'All' ? category : undefined,
+        pricing: pricing !== 'all' ? pricing : undefined,
+        location: location || undefined,
+        minQuantity: minQuantity || undefined,
+        sort,
+      });
       setDonations(data.donations || []);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Failed to load available food');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [search, category, pricing, location, minQuantity, sort]);
 
   useEffect(() => {
-    let active = true;
-    ngoService
-      .getAvailableFood()
-      .then((data) => {
-        if (active) setDonations(data.donations || []);
-      })
-      .catch((err) => {
-        if (active) setError(err.message);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    const timer = setTimeout(() => {
+      fetchAvailable();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [fetchAvailable]);
 
-  const eligibleAndFiltered = useMemo(() => {
-    const list = donations.filter((d) => {
-      if (!isDonationEligibleForRequest(d)) return false;
-      const matchesSearch =
-        !search ||
-        d.foodName.toLowerCase().includes(search.toLowerCase()) ||
-        d.description.toLowerCase().includes(search.toLowerCase());
-      const matchesCategory = category === 'All' || d.category === category;
-      const matchesLocation =
-        !location ||
-        d.pickupAddress.toLowerCase().includes(location.toLowerCase());
-      const matchesQty =
-        !minQuantity || Number(d.remainingQuantity) >= Number(minQuantity);
-      return (
-        matchesSearch && matchesCategory && matchesLocation && matchesQty
-      );
-    });
+  const eligibleDonations = useMemo(
+    () => donations.filter(isDonationEligibleForRequest),
+    [donations]
+  );
 
-    return [...list].sort((a, b) => {
-      if (sort === 'deadline_desc') {
-        return new Date(b.collectionDeadline) - new Date(a.collectionDeadline);
-      }
-      if (sort === 'quantity_desc') {
-        return Number(b.remainingQuantity) - Number(a.remainingQuantity);
-      }
-      return new Date(a.collectionDeadline) - new Date(b.collectionDeadline);
-    });
-  }, [donations, search, category, location, minQuantity, sort]);
-
-  const openRequestModal = (donation) => {
-    setSelectedDonation(donation);
-    setReqForm({
-      requestedQuantity: String(donation.remainingQuantity),
-      expectedCollectionDetails: '',
-      deliveryAddress: user?.address || '',
-      message: '',
-    });
-  };
-
-  const handleQuickRequest = async (e) => {
-    e.preventDefault();
-    if (!selectedDonation) return;
-
-    const qty = Number(reqForm.requestedQuantity);
-    if (!qty || qty < 1 || qty > selectedDonation.remainingQuantity) {
-      notify(
-        `Enter a quantity between 1 and ${selectedDonation.remainingQuantity}`,
-        'error'
-      );
-      return;
-    }
-    if (!reqForm.expectedCollectionDetails.trim()) {
-      notify('Please enter expected collection details', 'error');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await ngoService.submitRequest({
-        donationId: selectedDonation._id,
-        requestedQuantity: qty,
-        expectedCollectionDetails: reqForm.expectedCollectionDetails.trim(),
-        deliveryAddress: reqForm.deliveryAddress.trim() || user?.address,
-        message: reqForm.message.trim(),
-      });
-      notify('Food request submitted successfully!', 'success');
-      setSelectedDonation(null);
-      await loadFood();
-    } catch (err) {
-      notify(err.message, 'error');
-    } finally {
-      setSubmitting(false);
-    }
+  const handleRequestSuccess = async ({ message }) => {
+    setToastBanner(message);
+    await fetchAvailable();
   };
 
   return (
-    <Dashboard title="Available Food">
-      <div className="page-header">
+    <Dashboard title="Available Foods">
+      <div className="page-header" style={{ marginBottom: '16px' }}>
         <div>
-          <h1 className="page-title">Available Surplus Food</h1>
+          <h1 className="page-title">Available Foods</h1>
           <p className="page-subtitle">
-            Browse verified donations eligible for immediate request before
-            their collection deadlines.
+            Discover fresh surplus food available near you.
           </p>
         </div>
+
+        <div className="filter-pills">
+          {[
+            { id: 'all', label: 'All Listings' },
+            { id: 'free', label: 'Free Food' },
+            { id: 'paid', label: 'Paid / Subsidized' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`filter-pill-btn ${pricing === tab.id ? 'active' : ''}`}
+              onClick={() => setPricing(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {toastBanner && (
+        <div
+          className="inline-toast-banner"
+          style={{ marginTop: 0, marginBottom: '18px' }}
+          role="status"
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <CheckCircle2 size={18} color="#15803d" />
+            {toastBanner}
+          </span>
+          <button
+            type="button"
+            onClick={() => setToastBanner('')}
+            aria-label="Dismiss notification"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              color: '#123B2A',
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       <FoodFilters
         search={search}
         onSearchChange={setSearch}
         category={category}
         onCategoryChange={setCategory}
+        pricing={pricing}
+        onPricingChange={setPricing}
         location={location}
         onLocationChange={setLocation}
         minQuantity={minQuantity}
         onMinQuantityChange={setMinQuantity}
         sort={sort}
         onSortChange={setSort}
+        showPricing
         showLocation
         showQuantity
         showSort
+        searchPlaceholder="Search apples, rice, bread..."
       />
 
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading ? (
-        <Loader label="Searching available donations..." />
-      ) : eligibleAndFiltered.length === 0 ? (
-        <div className="card empty-state">
-          <p>No eligible food donations match your current filters.</p>
+        <Loader message="Discovering fresh surplus food near you..." />
+      ) : eligibleDonations.length === 0 ? (
+        <div className="card">
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <UtensilsCrossed size={24} />
+            </div>
+            <h3>No Matching Surplus Food Available</h3>
+            <p style={{ marginTop: '6px' }}>
+              Try adjusting your search, category, pricing, or location filters.
+            </p>
+          </div>
         </div>
       ) : (
-        <div className="cards-grid">
-          {eligibleAndFiltered.map((d) => (
+        <div className="ngo-market-grid-4">
+          {eligibleDonations.map((donation) => (
             <FoodCart
-              key={d._id}
-              donation={d}
+              key={donation._id}
+              donation={donation}
               actions={
                 <>
-                  <Link
-                    to={`/ngo/food/${d._id}`}
-                    className="btn btn-outline btn-sm"
+                  <Button
+                    variant="soft-sage"
+                    size="sm"
+                    onClick={() => navigate(`/ngo/food/${donation._id}`)}
                   >
                     <Eye size={14} /> View Details
-                  </Link>
+                  </Button>
                   <Button
+                    variant="primary"
                     size="sm"
-                    icon={Send}
-                    onClick={() => openRequestModal(d)}
+                    onClick={() => setSelectedDonation(donation)}
                   >
-                    Request Food
+                    Request Food <ArrowRight size={14} />
                   </Button>
                 </>
               }
@@ -203,88 +182,13 @@ export default function AvailableFood() {
         </div>
       )}
 
-      <Model
+      <RequestFoodModal
+        key={selectedDonation?._id || 'none'}
+        donation={selectedDonation}
         isOpen={Boolean(selectedDonation)}
         onClose={() => setSelectedDonation(null)}
-        title={`Request: ${selectedDonation?.foodName || ''}`}
-      >
-        {selectedDonation && (
-          <form onSubmit={handleQuickRequest}>
-            <Input
-              label={`Requested Quantity (Max ${selectedDonation.remainingQuantity} ${selectedDonation.unit})`}
-              name="requestedQuantity"
-              type="number"
-              min="1"
-              max={selectedDonation.remainingQuantity}
-              required
-              value={reqForm.requestedQuantity}
-              onChange={(e) =>
-                setReqForm((prev) => ({
-                  ...prev,
-                  requestedQuantity: e.target.value,
-                }))
-              }
-            />
-
-            <Input
-              label="Expected Collection Details"
-              name="expectedCollectionDetails"
-              required
-              placeholder="e.g., Ready for volunteer pickup today 4–6 PM"
-              value={reqForm.expectedCollectionDetails}
-              onChange={(e) =>
-                setReqForm((prev) => ({
-                  ...prev,
-                  expectedCollectionDetails: e.target.value,
-                }))
-              }
-            />
-
-            <Input
-              label="Delivery Address"
-              name="deliveryAddress"
-              required
-              value={reqForm.deliveryAddress}
-              onChange={(e) =>
-                setReqForm((prev) => ({
-                  ...prev,
-                  deliveryAddress: e.target.value,
-                }))
-              }
-            />
-
-            <Input
-              label="Additional Message (Optional)"
-              name="message"
-              as="textarea"
-              rows={2}
-              placeholder="Any notes for the donor or volunteer..."
-              value={reqForm.message}
-              onChange={(e) =>
-                setReqForm((prev) => ({ ...prev, message: e.target.value }))
-              }
-            />
-
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'flex-end',
-                gap: '10px',
-              }}
-            >
-              <Button
-                variant="outline"
-                onClick={() => setSelectedDonation(null)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" loading={submitting}>
-                Submit Request
-              </Button>
-            </div>
-          </form>
-        )}
-      </Model>
+        onSuccess={handleRequestSuccess}
+      />
     </Dashboard>
   );
 }

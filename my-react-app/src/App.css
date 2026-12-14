@@ -7,8 +7,9 @@
 
 .app-sidebar {
   width: 260px;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
+  background: #123b2a;
+  color: #e8f0e8;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -22,26 +23,27 @@
 .sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 20px 20px 16px;
-  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
 .sidebar-brand:hover {
-  background-color: var(--surface-muted);
+  background-color: rgba(255, 255, 255, 0.05);
 }
 
 .sidebar-brand-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: var(--primary);
-  color: #ffffff;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--lime);
+  color: #123b2a;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(163, 230, 53, 0.25);
 }
 
 .sidebar-brand-text {
@@ -50,18 +52,17 @@
 }
 
 .sidebar-brand-title {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-main);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #ffffff;
   letter-spacing: -0.01em;
 }
 
 .sidebar-brand-role {
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: rgba(232, 240, 232, 0.75);
 }
 
 .sidebar-nav {
@@ -69,7 +70,7 @@
   padding: 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   overflow-y: auto;
 }
 
@@ -77,28 +78,77 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
+  padding: 11px 14px;
+  border-radius: 12px;
+  color: rgba(232, 240, 232, 0.85);
   font-size: 0.92rem;
   font-weight: 500;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
 .sidebar-link:hover {
-  background-color: var(--surface-muted);
-  color: var(--text-main);
+  background-color: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
 }
 
 .sidebar-link.active {
-  background-color: var(--primary-soft);
-  color: var(--primary);
-  font-weight: 600;
+  background-color: var(--lime);
+  color: #123b2a;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(163, 230, 53, 0.25);
+}
+
+.sidebar-eco-card {
+  margin: 8px 14px 12px;
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: rgba(29, 96, 64, 0.45);
+  border: 1px solid rgba(163, 230, 53, 0.2);
+  text-align: center;
+  color: #e8f0e8;
+}
+
+.sidebar-eco-text {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.9);
+  margin-top: 8px;
+}
+
+.sidebar-eco-text strong {
+  color: var(--lime);
 }
 
 .sidebar-footer {
-  padding: 14px 12px;
-  border-top: 1px solid var(--border);
+  padding: 12px 14px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-signout-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-signout-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.45);
 }
 
 .app-main {
@@ -109,13 +159,13 @@
 }
 
 .app-topbar {
-  height: 64px;
+  min-height: 74px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 24px;
+  padding: 12px 28px;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -385,7 +435,35 @@
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #059669;
+  background: #144930;
+}
+
+.btn-orange {
+  background: var(--accent-orange);
+  color: #ffffff;
+}
+
+.btn-orange:hover:not(:disabled) {
+  background: var(--accent-orange-hover);
+}
+
+.btn-lime {
+  background: var(--lime);
+  color: #123b2a;
+}
+
+.btn-lime:hover:not(:disabled) {
+  background: var(--lime-hover);
+}
+
+.btn-soft-sage {
+  background: var(--surface-muted);
+  color: var(--primary);
+  border: 1px solid #d5e2d5;
+}
+
+.btn-soft-sage:hover:not(:disabled) {
+  background: #dce8dc;
 }
 
 .btn-outline {
@@ -456,7 +534,7 @@
 .form-control:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
+  box-shadow: 0 0 0 3px rgba(18, 59, 42, 0.14);
 }
 
 .form-control.has-error {
@@ -505,6 +583,11 @@
 .badge-amber {
   background: var(--warning-soft);
   color: #b45309;
+}
+
+.badge-orange {
+  background: var(--accent-orange-soft);
+  color: #c2410c;
 }
 
 .badge-red {
@@ -842,6 +925,10 @@
 }
 
 @media (max-width: 768px) {
+  .app-topbar {
+    padding: 10px 16px;
+  }
+
   .app-sidebar {
     position: fixed;
     left: 0;
@@ -871,5 +958,522 @@
 
   .user-meta {
     display: none;
+  }
+}
+
+/* =========================================================
+   FoodBridge NGO Redesign & Marketplace Styles
+   ========================================================= */
+.topbar-greeting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topbar-greeting-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.topbar-greeting-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.topbar-greeting-sub {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.user-dropdown-wrap {
+  position: relative;
+}
+
+.user-dropdown-menu {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 8px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  font-size: 0.86rem;
+  font-weight: 500;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.user-dropdown-item:hover {
+  background: var(--surface-muted);
+  color: var(--primary);
+}
+
+.user-dropdown-item.danger {
+  color: var(--danger);
+}
+
+.user-dropdown-item.danger:hover {
+  background: var(--danger-soft);
+}
+
+/* NGO Hero Banner */
+.ngo-hero-banner {
+  position: relative;
+  border-radius: 18px;
+  background: #123b2a;
+  color: #ffffff;
+  padding: 28px 32px;
+  margin-bottom: 22px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 186px;
+  box-shadow: var(--shadow-md);
+}
+
+.ngo-hero-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: right center;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.ngo-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #123b2a 0%,
+    #123b2a 42%,
+    rgba(18, 59, 42, 0.72) 65%,
+    rgba(18, 59, 42, 0.08) 100%
+  );
+  pointer-events: none;
+}
+
+.ngo-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 540px;
+}
+
+.ngo-hero-title {
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.ngo-hero-title span {
+  color: var(--lime);
+}
+
+.ngo-hero-desc {
+  margin-top: 8px;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.ngo-hero-btn {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(18, 59, 42, 0.75);
+  border: 1.5px solid var(--lime);
+  color: var(--lime);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.ngo-hero-btn:hover {
+  background: var(--lime);
+  color: #123b2a;
+  transform: translateY(-1px);
+}
+
+/* NGO 4 Stat Cards */
+.ngo-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ngo-stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ngo-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.ngo-stat-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ngo-stat-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ngo-stat-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+/* NGO Dashboard 2-Column Workspace */
+.ngo-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(300px, 0.9fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.ngo-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.ngo-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ngo-market-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ngo-market-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 18px;
+}
+
+/* Marketplace Food Card */
+.market-food-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.market-food-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.market-food-media {
+  position: relative;
+  height: 152px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.market-food-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.market-food-card:hover .market-food-media img {
+  transform: scale(1.04);
+}
+
+.market-price-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+}
+
+.market-price-badge.free {
+  background: #22c55e;
+}
+
+.market-price-badge.paid {
+  background: var(--accent-orange);
+}
+
+.market-category-chip {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: rgba(18, 59, 42, 0.84);
+  color: #ffffff;
+  backdrop-filter: blur(4px);
+}
+
+.market-food-body {
+  padding: 14px 15px 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.market-food-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+
+.market-food-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.expiry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.expiry-pill.urgent {
+  color: #dc2626;
+}
+
+.expiry-pill.warning {
+  color: #d97706;
+}
+
+.expiry-pill.safe {
+  color: #15803d;
+}
+
+.market-food-actions {
+  padding: 0 14px 14px;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 8px;
+}
+
+.market-food-actions .btn {
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  border-radius: 10px;
+}
+
+/* Right Column Widgets */
+.ngo-right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.recent-req-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recent-req-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fbfcf9;
+  border: 1px solid var(--border);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.recent-req-item:hover {
+  border-color: #bfd3bf;
+  background: var(--surface);
+}
+
+.recent-req-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface-muted);
+}
+
+.donate-promo-card {
+  border-radius: 16px;
+  background: linear-gradient(145deg, #e8f0e8 0%, #d8ead7 100%);
+  border: 1px solid #c9dec8;
+  padding: 22px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Filter Toolbar */
+.filter-toolbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-pills-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-pill-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-pill-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.filter-pill-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.inline-toast-banner {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #e8f5e9;
+  border: 1px solid #a7f3d0;
+  color: #123b2a;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+@media (max-width: 1200px) {
+  .ngo-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ngo-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .ngo-market-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .ngo-stats-grid,
+  .ngo-market-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ngo-hero-banner {
+    padding: 22px 18px;
   }
 }

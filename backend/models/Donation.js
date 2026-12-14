@@ -61,6 +61,15 @@ const donationSchema = new mongoose.Schema(
       required: [true, 'Quantity unit is required'],
       enum: ['kg', 'portions', 'boxes', 'packets', 'liters', 'trays'],
     },
+    isFree: {
+      type: Boolean,
+      default: true,
+    },
+    pricePerUnit: {
+      type: Number,
+      default: 0,
+      min: [0, 'Price per unit cannot be negative'],
+    },
     preparationTime: {
       type: Date,
       required: [true, 'Preparation time is required'],

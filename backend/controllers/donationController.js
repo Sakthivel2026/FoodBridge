@@ -1,5 +1,6 @@
 const Donation = require('../models/Donation');
 const Request = require('../models/Request');
+const User = require('../models/User');
 const { syncExpiredDonations } = require('../utils/expireHelper');
 
 const isValidDate = (val) => {
@@ -15,6 +16,8 @@ exports.createDonation = async (req, res) => {
       description,
       quantity,
       unit,
+      isFree,
+      pricePerUnit,
       preparationTime,
       packingTime,
       collectionDeadline,
@@ -74,6 +77,15 @@ exports.createDonation = async (req, res) => {
         .json({ message: 'Quantity must be at least 1' });
     }
 
+    const freeFlag =
+      isFree === undefined ? true : !(isFree === false || isFree === 'false');
+    const numericPrice = freeFlag ? 0 : Number(pricePerUnit);
+    if (!freeFlag && (!Number.isFinite(numericPrice) || numericPrice <= 0)) {
+      return res.status(400).json({
+        message: 'Price per unit must be greater than 0 for paid food',
+      });
+    }
+
     const donation = await Donation.create({
       donor: req.user._id,
       foodName: foodName.trim(),
@@ -82,6 +94,8 @@ exports.createDonation = async (req, res) => {
       quantity: numericQty,
       remainingQuantity: numericQty,
       unit,
+      isFree: freeFlag,
+      pricePerUnit: numericPrice,
       preparationTime: prepDate,
       packingTime: packDate,
       collectionDeadline: deadlineDate,
@@ -116,7 +130,7 @@ exports.getAvailableDonations = async (req, res) => {
   try {
     await syncExpiredDonations();
 
-    const { search, category, location, minQuantity, sort } = req.query;
+    const { search, category, location, minQuantity, sort, pricing } = req.query;
     const now = new Date();
 
     const query = {
@@ -137,6 +151,12 @@ exports.getAvailableDonations = async (req, res) => {
       query.category = category;
     }
 
+    if (pricing === 'free') {
+      query.isFree = { $ne: false };
+    } else if (pricing === 'paid') {
+      query.isFree = false;
+    }
+
     if (location) {
       query.pickupAddress = { $regex: location, $options: 'i' };
     }
@@ -154,11 +174,13 @@ exports.getAvailableDonations = async (req, res) => {
     }
 
     const sortOption =
-      sort === 'deadline_desc'
-        ? { collectionDeadline: -1 }
-        : sort === 'quantity_desc'
-          ? { remainingQuantity: -1 }
-          : { collectionDeadline: 1 };
+      sort === 'newest'
+        ? { createdAt: -1 }
+        : sort === 'deadline_desc'
+          ? { collectionDeadline: -1 }
+          : sort === 'quantity_desc'
+            ? { remainingQuantity: -1 }
+            : { collectionDeadline: 1 };
 
     const donations = await Donation.find(query)
       .populate('donor', 'fullName email phone address')
@@ -209,6 +231,49 @@ exports.getPublicDonations = async (req, res) => {
     return res
       .status(500)
       .json({ message: error.message || 'Failed to load public donations' });
+  }
+};
+
+exports.getPublicStats = async (req, res) => {
+  try {
+    await syncExpiredDonations();
+
+    const [
+      activeNgos,
+      foodDonors,
+      completedDonations,
+      deliveredDonationAgg,
+      deliveredRequestAgg,
+    ] = await Promise.all([
+      User.countDocuments({ role: 'ngo', isActive: true }),
+      User.countDocuments({ role: 'donor', isActive: true }),
+      Donation.countDocuments({ status: 'Delivered' }),
+      Donation.aggregate([
+        { $match: { status: 'Delivered' } },
+        { $group: { _id: null, total: { $sum: '$quantity' } } },
+      ]),
+      Request.aggregate([
+        { $match: { status: 'Delivered' } },
+        { $group: { _id: null, total: { $sum: '$requestedQuantity' } } },
+      ]),
+    ]);
+
+    const deliveredDonationQty = deliveredDonationAgg[0]?.total || 0;
+    const deliveredRequestQty = deliveredRequestAgg[0]?.total || 0;
+    const mealsRescued = Math.max(deliveredDonationQty, deliveredRequestQty);
+
+    return res.json({
+      stats: {
+        mealsRescued,
+        activeNgos,
+        foodDonors,
+        completedDonations,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message || 'Failed to load public impact statistics',
+    });
   }
 };
 
@@ -406,6 +471,34 @@ exports.updateDonation = async (req, res) => {
             : req.body[field];
       }
     });
+
+    if (req.body.isFree !== undefined) {
+      const nextIsFree = !(
+        req.body.isFree === false || req.body.isFree === 'false'
+      );
+      const nextPrice = nextIsFree
+        ? 0
+        : Number(
+            req.body.pricePerUnit !== undefined
+              ? req.body.pricePerUnit
+              : donation.pricePerUnit
+          );
+      if (!nextIsFree && (!Number.isFinite(nextPrice) || nextPrice <= 0)) {
+        return res.status(400).json({
+          message: 'Price per unit must be greater than 0 for paid food',
+        });
+      }
+      donation.isFree = nextIsFree;
+      donation.pricePerUnit = nextPrice;
+    } else if (req.body.pricePerUnit !== undefined && donation.isFree === false) {
+      const nextPrice = Number(req.body.pricePerUnit);
+      if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+        return res.status(400).json({
+          message: 'Price per unit must be greater than 0 for paid food',
+        });
+      }
+      donation.pricePerUnit = nextPrice;
+    }
 
     donation.preparationTime = nextPrepTime;
     donation.packingTime = nextPackTime;

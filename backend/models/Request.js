@@ -43,6 +43,16 @@ const requestSchema = new mongoose.Schema(
       required: [true, 'Requested quantity is required'],
       min: [1, 'Requested quantity must be at least 1'],
     },
+    unitPrice: {
+      type: Number,
+      default: 0,
+      min: [0, 'Unit price cannot be negative'],
+    },
+    totalAmount: {
+      type: Number,
+      default: 0,
+      min: [0, 'Total amount cannot be negative'],
+    },
     message: {
       type: String,
       trim: true,

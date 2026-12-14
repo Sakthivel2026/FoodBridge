@@ -19,7 +19,9 @@ import MyRequest from '../Features/Auth/ngo/pages/MyRequest';
 import NGODashboard from '../Features/Auth/ngo/pages/NGODashboard';
 import RequestDetails from '../Features/Auth/ngo/pages/RequestDetails';
 import Login from '../Features/Auth/Pages/Login';
+import Profile from '../Features/Auth/Pages/Profile';
 import Register from '../Features/Auth/Pages/Register';
+import Settings from '../Features/Auth/Pages/Settings';
 import MyTask from '../Features/Auth/Volunteer/pages/MyTask';
 import TaskDetails from '../Features/Auth/Volunteer/pages/TaskDetails';
 import VolunteerDashboad from '../Features/Auth/Volunteer/pages/VolunteerDashboad';
@@ -66,6 +68,9 @@ export default function AppRouts() {
 
       {/* Protected Routes */}
       <Route element={<ProductedRoute />}>
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/settings" element={<Settings />} />
+
         {/* Donor Routes */}
         <Route element={<RoleBasedRoutes allowedRoles={[USER_ROLES.DONOR]} />}>
           <Route path="/donor/dashboard" element={<DonorDashboard />} />

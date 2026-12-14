@@ -46,6 +46,18 @@ exports.register = async (req, res) => {
         .json({ message: 'All required fields must be provided' });
     }
 
+    const rawDigits = String(phone).replace(/\D/g, '');
+    const normalizedDigits =
+      rawDigits.length === 12 && rawDigits.startsWith('91')
+        ? rawDigits.slice(2)
+        : rawDigits;
+    if (!/^[6-9]\d{9}$/.test(normalizedDigits)) {
+      return res.status(400).json({
+        message: 'Please provide a valid 10-digit Indian mobile number (+91)',
+      });
+    }
+    const formattedPhone = `+91 ${normalizedDigits}`;
+
     if (String(password).length < 6) {
       return res
         .status(400)
@@ -79,7 +91,7 @@ exports.register = async (req, res) => {
     const user = await User.create({
       fullName: fullName.trim(),
       email: email.toLowerCase().trim(),
-      phone: phone.trim(),
+      phone: formattedPhone,
       password,
       role,
       address: address.trim(),

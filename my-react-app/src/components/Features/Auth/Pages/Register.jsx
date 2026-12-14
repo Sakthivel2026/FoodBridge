@@ -47,16 +47,26 @@ export default function Register() {
     if (apiError) setApiError('');
   };
 
+  const handlePhoneChange = (e) => {
+    const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+    const formatted =
+      digits.length > 5 ? `${digits.slice(0, 5)} ${digits.slice(5)}` : digits;
+    setForm((prev) => ({ ...prev, phone: formatted }));
+    if (errors.phone) setErrors((prev) => ({ ...prev, phone: '' }));
+    if (apiError) setApiError('');
+  };
+
   const validate = () => {
     const next = {};
+    const phoneDigits = form.phone.replace(/\D/g, '');
     if (!form.fullName.trim() || form.fullName.trim().length < 2) {
       next.fullName = 'Full name must be at least 2 characters';
     }
     if (!form.email.trim() || !/^\S+@\S+\.\S+$/.test(form.email)) {
       next.email = 'Please enter a valid email address';
     }
-    if (!form.phone.trim() || form.phone.trim().length < 7) {
-      next.phone = 'Please enter a valid phone number';
+    if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+      next.phone = 'Please enter a valid 10-digit Indian mobile number';
     }
     if (!form.password || form.password.length < 6) {
       next.password = 'Password must be at least 6 characters';
@@ -81,11 +91,12 @@ export default function Register() {
 
     setLoading(true);
     setApiError('');
+    const phoneDigits = form.phone.replace(/\D/g, '');
     try {
       const createdUser = await register({
         fullName: form.fullName.trim(),
         email: form.email.trim(),
-        phone: form.phone.trim(),
+        phone: `+91 ${phoneDigits}`,
         password: form.password,
         role: form.role,
         address: form.address.trim(),
@@ -140,22 +151,55 @@ export default function Register() {
             label="Full Name"
             name="fullName"
             required
-            placeholder="Jane Doe"
+            placeholder="e.g. Arun Kumar"
             value={form.fullName}
             onChange={handleChange}
             error={errors.fullName}
           />
 
-          <Input
-            label="Phone Number"
-            name="phone"
-            type="tel"
-            required
-            placeholder="+1 555-0199"
-            value={form.phone}
-            onChange={handleChange}
-            error={errors.phone}
-          />
+          <div className="form-group">
+            <label htmlFor="reg-phone" className="form-label">
+              Phone Number <span className="form-required">*</span>
+            </label>
+            <div style={{ position: 'relative' }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: '50px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.9rem',
+                  fontWeight: 600,
+                  color: 'var(--text-main)',
+                  borderRight: '1px solid var(--border)',
+                  pointerEvents: 'none',
+                }}
+              >
+                +91
+              </span>
+              <input
+                id="reg-phone"
+                name="phone"
+                type="tel"
+                inputMode="numeric"
+                maxLength={11}
+                required
+                className={`form-control ${errors.phone ? 'has-error' : ''}`}
+                style={{ paddingLeft: '62px' }}
+                placeholder="98765 43210"
+                value={form.phone}
+                onChange={handlePhoneChange}
+              />
+            </div>
+            {errors.phone && (
+              <span className="form-error">{errors.phone}</span>
+            )}
+          </div>
         </div>
 
         <Input

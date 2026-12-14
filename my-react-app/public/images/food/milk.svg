@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Fresh Milk Packets">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e8f3fb" />
+      <stop offset="100%" stop-color="#cde2f2" />
+    </linearGradient>
+    <linearGradient id="pouchBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="pouchWhite" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#edf4fb" />
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f2942" flood-opacity="0.16" />
+    </filter>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)" />
+  <rect y="280" width="640" height="120" fill="#dbe6ee" />
+  <line x1="0" y1="280" x2="640" y2="280" stroke="#c3d4e2" stroke-width="2" />
+
+  <g transform="translate(88, 72) rotate(-7)" filter="url(#shadow)">
+    <rect x="0" y="0" width="142" height="238" rx="16" fill="url(#pouchWhite)" stroke="#c7d8ea" stroke-width="2" />
+    <rect x="0" y="0" width="142" height="14" rx="4" fill="#d9e7f5" />
+    <rect x="0" y="224" width="142" height="14" rx="4" fill="#d9e7f5" />
+    <path d="M0 78 Q71 58 142 78 L142 152 Q71 170 0 152 Z" fill="url(#pouchBlue)" />
+    <circle cx="71" cy="115" r="26" fill="#ffffff" opacity="0.2" />
+    <path d="M71 95 C80 107 84 114 84 121 A13 13 0 1 1 58 121 C58 114 62 107 71 95 Z" fill="#ffffff" />
+    <rect x="26" y="176" width="90" height="10" rx="5" fill="#93c5fd" />
+    <rect x="38" y="194" width="66" height="8" rx="4" fill="#bfdbfe" />
+  </g>
+
+  <g transform="translate(245, 58)" filter="url(#shadow)">
+    <rect x="0" y="0" width="150" height="252" rx="18" fill="url(#pouchWhite)" stroke="#c7d8ea" stroke-width="2" />
+    <rect x="0" y="0" width="150" height="15" rx="4" fill="#d9e7f5" />
+    <rect x="0" y="237" width="150" height="15" rx="4" fill="#d9e7f5" />
+    <path d="M0 84 Q75 62 150 84 L150 164 Q75 184 0 164 Z" fill="url(#pouchBlue)" />
+    <circle cx="75" cy="124" r="28" fill="#ffffff" opacity="0.22" />
+    <path d="M75 102 C85 115 90 123 90 131 A15 15 0 1 1 60 131 C60 123 65 115 75 102 Z" fill="#ffffff" />
+    <rect x="28" y="188" width="94" height="11" rx="5" fill="#60a5fa" />
+    <rect x="42" y="208" width="66" height="8" rx="4" fill="#bfdbfe" />
+  </g>
+
+  <g transform="translate(412, 74) rotate(6)" filter="url(#shadow)">
+    <rect x="0" y="0" width="142" height="238" rx="16" fill="url(#pouchWhite)" stroke="#c7d8ea" stroke-width="2" />
+    <rect x="0" y="0" width="142" height="14" rx="4" fill="#d9e7f5" />
+    <rect x="0" y="224" width="142" height="14" rx="4" fill="#d9e7f5" />
+    <path d="M0 78 Q71 58 142 78 L142 152 Q71 170 0 152 Z" fill="url(#pouchBlue)" />
+    <circle cx="71" cy="115" r="26" fill="#ffffff" opacity="0.2" />
+    <path d="M71 95 C80 107 84 114 84 121 A13 13 0 1 1 58 121 C58 114 62 107 71 95 Z" fill="#ffffff" />
+    <rect x="26" y="176" width="90" height="10" rx="5" fill="#93c5fd" />
+    <rect x="38" y="194" width="66" height="8" rx="4" fill="#bfdbfe" />
+  </g>
+</svg>

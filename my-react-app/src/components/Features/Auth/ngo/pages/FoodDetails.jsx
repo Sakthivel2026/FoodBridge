@@ -2,12 +2,16 @@ import { ArrowLeft, Send, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Button from '../../../../common/Button';
+import ConfirmDialog from '../../../../common/ConfirmDialog';
 import FoodDetailsCard from '../../../../common/Food/FoodDetails';
 import Input from '../../../../common/Input';
 import Dashboard from '../../../../common/Layouts/Dashboard';
 import Loader from '../../../../common/Loader';
 import useAuth from '../../../../hooks/useAuth';
-import { isDonationEligibleForRequest } from '../../../../utils/Statushealpers';
+import {
+  formatCurrency,
+  isDonationEligibleForRequest,
+} from '../../../../utils/Statushealpers';
 import ngoService from '../ngoService';
 
 export default function FoodDetails() {
@@ -21,11 +25,12 @@ export default function FoodDetails() {
 
   const [form, setForm] = useState({
     requestedQuantity: '',
-    expectedCollectionDetails: '',
+    expectedCollectionDetails: 'Insulated van pickup before deadline',
     deliveryAddress: user?.address || '',
     message: '',
   });
   const [formErrors, setFormErrors] = useState({});
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -37,7 +42,9 @@ export default function FoodDetails() {
           setDonation(data.donation);
           setForm((prev) => ({
             ...prev,
-            requestedQuantity: String(data.donation?.remainingQuantity || ''),
+            requestedQuantity: String(
+              Math.min(2, Number(data.donation?.remainingQuantity || 1))
+            ),
             deliveryAddress: prev.deliveryAddress || user?.address || '',
           }));
         }
@@ -54,11 +61,15 @@ export default function FoodDetails() {
   }, [id, user?.address]);
 
   const eligible = isDonationEligibleForRequest(donation);
+  const isFree = donation?.isFree !== false;
+  const unitPrice = isFree ? 0 : Number(donation?.pricePerUnit || 0);
+  const numericQty = Number(form.requestedQuantity);
+  const totalCost =
+    Number.isFinite(numericQty) && numericQty > 0 ? unitPrice * numericQty : 0;
 
   const validate = () => {
     const next = {};
-    const qty = Number(form.requestedQuantity);
-    if (!qty || qty < 1 || qty > (donation?.remainingQuantity || 0)) {
+    if (!numericQty || numericQty < 1 || numericQty > (donation?.remainingQuantity || 0)) {
       next.requestedQuantity = `Enter a quantity between 1 and ${donation?.remainingQuantity}`;
     }
     if (!form.expectedCollectionDetails.trim()) {
@@ -72,22 +83,30 @@ export default function FoodDetails() {
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = async (e) => {
+  const handleOpenConfirm = (e) => {
     e.preventDefault();
     if (!eligible || !validate()) return;
+    setConfirmOpen(true);
+  };
 
+  const handleConfirmSubmit = async () => {
     setSubmitting(true);
     try {
-      await ngoService.submitRequest({
+      const res = await ngoService.submitRequest({
         donationId: donation._id,
-        requestedQuantity: Number(form.requestedQuantity),
+        requestedQuantity: numericQty,
         expectedCollectionDetails: form.expectedCollectionDetails.trim(),
         deliveryAddress: form.deliveryAddress.trim(),
         message: form.message.trim(),
       });
-      notify('Food donation requested successfully!', 'success');
+      setConfirmOpen(false);
+      notify(
+        res.message || 'Your food request has been submitted successfully!',
+        'success'
+      );
       navigate('/ngo/my-requests');
     } catch (err) {
+      setConfirmOpen(false);
       notify(err.message, 'error');
     } finally {
       setSubmitting(false);
@@ -100,7 +119,8 @@ export default function FoodDetails() {
         <div>
           <h1 className="page-title">Food Donation Details</h1>
           <p className="page-subtitle">
-            Inspect food safety guidelines, pickup address, and submit a request.
+            Inspect food safety guidelines, pricing, pickup address, and request
+            surplus quantity.
           </p>
         </div>
         <Link to="/ngo/available-food" className="btn btn-outline">
@@ -111,7 +131,7 @@ export default function FoodDetails() {
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading ? (
-        <Loader label="Loading food details..." />
+        <Loader message="Loading food details..." />
       ) : (
         donation && (
           <div className="dashboard-two-col">
@@ -119,20 +139,20 @@ export default function FoodDetails() {
 
             <div className="card" style={{ alignSelf: 'start' }}>
               <div className="card-header">
-                <h3 className="card-title">Request This Donation</h3>
+                <h3 className="card-title">Request This Food</h3>
               </div>
 
               {!eligible ? (
                 <div className="alert alert-warning" style={{ marginBottom: 0 }}>
                   <ShieldAlert size={18} style={{ flexShrink: 0 }} />
                   <div>
-                    This donation is unavailable for requests (status:{' '}
+                    This food listing is unavailable for requests (status:{' '}
                     <strong>{donation.status}</strong>, remaining:{' '}
                     <strong>{donation.remainingQuantity}</strong>).
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} noValidate>
+                <form onSubmit={handleOpenConfirm} noValidate>
                   <Input
                     label={`Requested Quantity (${donation.unit})`}
                     name="requestedQuantity"
@@ -149,6 +169,39 @@ export default function FoodDetails() {
                     }
                     error={formErrors.requestedQuantity}
                   />
+
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      background: isFree
+                        ? '#e8f5e9'
+                        : 'var(--accent-orange-soft)',
+                      border: `1px solid ${isFree ? '#bbf7d0' : '#fed7aa'}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '16px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '0.84rem',
+                        fontWeight: 600,
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      Total Payable Amount
+                    </span>
+                    <strong
+                      style={{
+                        fontSize: '1.12rem',
+                        color: isFree ? '#15803d' : '#c2410c',
+                      }}
+                    >
+                      {isFree ? 'FREE' : formatCurrency(totalCost)}
+                    </strong>
+                  </div>
 
                   <Input
                     label="Expected Collection Details"
@@ -197,7 +250,7 @@ export default function FoodDetails() {
                     loading={submitting}
                     style={{ width: '100%' }}
                   >
-                    Submit Donation Request
+                    Request Food
                   </Button>
                 </form>
               )}
@@ -205,6 +258,17 @@ export default function FoodDetails() {
           </div>
         )
       )}
+
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        title="Are you sure you want to request this food?"
+        message={`Food: ${donation?.foodName || ''} • Quantity: ${numericQty} ${donation?.unit || ''} • Total Cost: ${isFree ? 'FREE' : formatCurrency(totalCost)} • Pickup: ${donation?.pickupAddress || ''}`}
+        confirmText="Confirm Request"
+        cancelText="Cancel"
+        loading={submitting}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={handleConfirmSubmit}
+      />
     </Dashboard>
   );
 }

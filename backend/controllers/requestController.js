@@ -71,37 +71,74 @@ exports.createRequest = async (req, res) => {
       });
     }
 
-    const newRequest = await Request.create({
-      donation: donation._id,
-      ngo: req.user._id,
-      donor: donation.donor,
-      requestedQuantity: qty,
-      message: message ? message.trim() : '',
-      expectedCollectionDetails: expectedCollectionDetails.trim(),
-      deliveryAddress: deliveryAddress?.trim() || req.user.address,
-      status: 'Pending',
-      statusHistory: [
-        {
-          status: 'Pending',
-          note: 'Request submitted by NGO',
-          updatedBy: req.user._id,
+    const reservedDonation = await Donation.findOneAndUpdate(
+      {
+        _id: donation._id,
+        donor: { $ne: req.user._id },
+        status: { $in: ['Available', 'Requested'] },
+        remainingQuantity: { $gte: qty },
+        collectionDeadline: { $gt: new Date() },
+      },
+      {
+        $inc: { remainingQuantity: -qty },
+        $set: { status: 'Requested' },
+        $push: {
+          statusHistory: {
+            status: 'Requested',
+            note: `Requested ${qty} ${donation.unit} by ${req.user.organizationName || req.user.fullName}`,
+            updatedBy: req.user._id,
+          },
         },
-      ],
-    });
+      },
+      { new: true }
+    );
 
-    if (donation.status === 'Available') {
-      donation.status = 'Requested';
-      donation.statusHistory.push({
-        status: 'Requested',
-        note: `Requested by ${req.user.organizationName || req.user.fullName}`,
-        updatedBy: req.user._id,
+    if (!reservedDonation) {
+      return res.status(409).json({
+        message:
+          'Unable to reserve requested quantity. Another NGO may have claimed it.',
       });
-      await donation.save();
+    }
+
+    const unitPrice =
+      reservedDonation.isFree === false
+        ? Number(reservedDonation.pricePerUnit || 0)
+        : 0;
+    const totalAmount = Number((unitPrice * qty).toFixed(2));
+
+    let newRequest;
+    try {
+      newRequest = await Request.create({
+        donation: reservedDonation._id,
+        ngo: req.user._id,
+        donor: reservedDonation.donor,
+        requestedQuantity: qty,
+        unitPrice,
+        totalAmount,
+        message: message ? message.trim() : '',
+        expectedCollectionDetails: expectedCollectionDetails.trim(),
+        deliveryAddress: deliveryAddress?.trim() || req.user.address,
+        status: 'Pending',
+        statusHistory: [
+          {
+            status: 'Pending',
+            note: 'Request submitted by NGO',
+            updatedBy: req.user._id,
+          },
+        ],
+      });
+    } catch (createErr) {
+      await Donation.updateOne(
+        { _id: reservedDonation._id },
+        { $inc: { remainingQuantity: qty } }
+      );
+      throw createErr;
     }
 
     return res.status(201).json({
-      message: 'Food request submitted successfully',
+      message: 'Your food request has been submitted successfully!',
       request: newRequest,
+      donation: reservedDonation,
     });
   } catch (error) {
     return res
@@ -244,16 +281,6 @@ exports.decideRequest = async (req, res) => {
         });
       }
 
-      if (request.requestedQuantity > donation.remainingQuantity) {
-        return res.status(400).json({
-          message: 'Insufficient remaining quantity on this donation',
-        });
-      }
-
-      donation.remainingQuantity = Math.max(
-        0,
-        donation.remainingQuantity - request.requestedQuantity
-      );
       donation.approvedRequest = request._id;
 
       const otherPending = await Request.countDocuments({
@@ -298,18 +325,24 @@ exports.decideRequest = async (req, res) => {
         donation: donation._id,
         status: 'Pending',
       });
+      const restoredDonation = await Donation.findByIdAndUpdate(
+        donation._id,
+        { $inc: { remainingQuantity: request.requestedQuantity } },
+        { new: true }
+      );
       if (
+        restoredDonation &&
         otherPending === 0 &&
-        donation.status === 'Requested' &&
-        donation.remainingQuantity > 0
+        restoredDonation.status === 'Requested' &&
+        restoredDonation.remainingQuantity > 0
       ) {
-        donation.status = 'Available';
-        donation.statusHistory.push({
+        restoredDonation.status = 'Available';
+        restoredDonation.statusHistory.push({
           status: 'Available',
           note: 'Returned to Available after request rejection',
           updatedBy: req.user._id,
         });
-        await donation.save();
+        await restoredDonation.save();
       }
     }
 
@@ -351,17 +384,24 @@ exports.cancelRequest = async (req, res) => {
     });
     await request.save();
 
+    const restoredDonation = await Donation.findByIdAndUpdate(
+      request.donation,
+      { $inc: { remainingQuantity: request.requestedQuantity } },
+      { new: true }
+    );
+
     const otherPending = await Request.countDocuments({
       donation: request.donation,
       status: 'Pending',
     });
-    if (otherPending === 0) {
+    if (
+      restoredDonation &&
+      otherPending === 0 &&
+      restoredDonation.status === 'Requested' &&
+      restoredDonation.remainingQuantity > 0
+    ) {
       await Donation.updateOne(
-        {
-          _id: request.donation,
-          status: 'Requested',
-          remainingQuantity: { $gt: 0 },
-        },
+        { _id: request.donation },
         {
           $set: { status: 'Available' },
           $push: {

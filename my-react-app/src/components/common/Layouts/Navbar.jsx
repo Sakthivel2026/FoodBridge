@@ -1,5 +1,13 @@
-import { Bell, LogOut, Menu } from 'lucide-react';
-import { useState } from 'react';
+import {
+  Bell,
+  ChevronDown,
+  LogOut,
+  Menu,
+  Settings,
+  Sprout,
+  UserCircle,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import { ROLE_LABELS } from '../../utils/constant';
@@ -7,7 +15,9 @@ import { ROLE_LABELS } from '../../utils/constant';
 export default function Navbar({ onToggleSidebar, pageTitle = 'Dashboard' }) {
   const { user, logout, notifications, markAllNotificationsRead } = useAuth();
   const [showNotifs, setShowNotifs] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const navigate = useNavigate();
+  const rightRef = useRef(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const initials = (user?.fullName || 'U')
@@ -17,7 +27,19 @@ export default function Navbar({ onToggleSidebar, pageTitle = 'Dashboard' }) {
     .slice(0, 2)
     .toUpperCase();
 
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (rightRef.current && !rightRef.current.contains(e.target)) {
+        setShowNotifs(false);
+        setShowProfileMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const handleToggleNotifs = () => {
+    setShowProfileMenu(false);
     setShowNotifs((prev) => {
       const next = !prev;
       if (next && unreadCount > 0) {
@@ -28,6 +50,7 @@ export default function Navbar({ onToggleSidebar, pageTitle = 'Dashboard' }) {
   };
 
   const handleLogout = () => {
+    setShowProfileMenu(false);
     logout();
     navigate('/login');
   };
@@ -43,18 +66,52 @@ export default function Navbar({ onToggleSidebar, pageTitle = 'Dashboard' }) {
         >
           <Menu size={20} />
         </button>
-        <span className="topbar-title">{pageTitle}</span>
+
+        <div className="topbar-greeting">
+          <div className="topbar-greeting-badge">
+            <Sprout size={20} />
+          </div>
+          <div>
+            <div className="topbar-greeting-title">
+              Hello, {user?.fullName || 'Partner'}!
+            </div>
+            <div className="topbar-greeting-sub">
+              Let&apos;s fight food waste together ·{' '}
+              <span style={{ fontWeight: 600, color: 'var(--primary)' }}>
+                {pageTitle}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div className="topbar-right">
+      <div className="topbar-right" ref={rightRef}>
         <button
           type="button"
           className="icon-btn"
           onClick={handleToggleNotifs}
           aria-label="Notifications"
+          title="Notifications"
         >
           <Bell size={18} />
-          {unreadCount > 0 && <span className="notif-dot" />}
+          {unreadCount > 0 && (
+            <span
+              className="notif-dot"
+              style={{
+                width: '17px',
+                height: '17px',
+                top: '-3px',
+                right: '-3px',
+                fontSize: '0.65rem',
+                fontWeight: 700,
+                color: '#ffffff',
+                display: 'grid',
+                placeItems: 'center',
+              }}
+            >
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          )}
         </button>
 
         {showNotifs && (
@@ -119,25 +176,84 @@ export default function Navbar({ onToggleSidebar, pageTitle = 'Dashboard' }) {
           </div>
         )}
 
-        <div className="user-pill">
-          <div className="user-avatar">{initials}</div>
-          <div className="user-meta">
-            <span className="user-name">{user?.fullName}</span>
-            <span className="user-role">
-              {ROLE_LABELS[user?.role] || user?.role}
-            </span>
-          </div>
-        </div>
+        <div className="user-dropdown-wrap">
+          <button
+            type="button"
+            className="user-pill"
+            style={{ cursor: 'pointer' }}
+            onClick={() => {
+              setShowNotifs(false);
+              setShowProfileMenu((prev) => !prev);
+            }}
+            aria-expanded={showProfileMenu}
+          >
+            <div
+              className="user-avatar"
+              style={{ background: '#123B2A', color: '#A3E635' }}
+            >
+              {initials}
+            </div>
+            <div className="user-meta" style={{ textAlign: 'left' }}>
+              <span className="user-name">{user?.fullName}</span>
+              <span className="user-role">
+                {user?.organizationName || ROLE_LABELS[user?.role] || user?.role}
+              </span>
+            </div>
+            <ChevronDown size={15} color="#59665D" />
+          </button>
 
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={handleLogout}
-          title="Log out"
-          aria-label="Log out"
-        >
-          <LogOut size={17} />
-        </button>
+          {showProfileMenu && (
+            <div className="user-dropdown-menu" role="menu">
+              <div
+                style={{
+                  padding: '6px 10px 8px',
+                  borderBottom: '1px solid var(--border)',
+                  marginBottom: '4px',
+                }}
+              >
+                <div style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                  {user?.fullName}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                  {user?.email}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="user-dropdown-item"
+                onClick={() => {
+                  setShowProfileMenu(false);
+                  navigate('/profile');
+                }}
+              >
+                <UserCircle size={16} />
+                <span>My Profile</span>
+              </button>
+
+              <button
+                type="button"
+                className="user-dropdown-item"
+                onClick={() => {
+                  setShowProfileMenu(false);
+                  navigate('/settings');
+                }}
+              >
+                <Settings size={16} />
+                <span>Account Settings</span>
+              </button>
+
+              <button
+                type="button"
+                className="user-dropdown-item danger"
+                onClick={handleLogout}
+              >
+                <LogOut size={16} />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

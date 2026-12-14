@@ -6,6 +6,8 @@ export default function FoodFilters({
   onSearchChange,
   category = 'All',
   onCategoryChange,
+  pricing = 'all',
+  onPricingChange,
   location = '',
   onLocationChange,
   minQuantity = '',
@@ -17,6 +19,7 @@ export default function FoodFilters({
   onSortChange,
   showLocation = false,
   showQuantity = false,
+  showPricing = false,
   showStatus = false,
   showSort = false,
   showCategory = true,
@@ -78,6 +81,24 @@ export default function FoodFilters({
                 {cat}
               </option>
             ))}
+          </select>
+        </div>
+      )}
+
+      {showPricing && (
+        <div className="form-group" style={{ marginBottom: 0 }}>
+          <label className="form-label" htmlFor="filter-pricing">
+            Pricing
+          </label>
+          <select
+            id="filter-pricing"
+            className="form-control"
+            value={pricing}
+            onChange={(e) => onPricingChange?.(e.target.value)}
+          >
+            <option value="all">All (Free &amp; Paid)</option>
+            <option value="free">Free Only</option>
+            <option value="paid">Paid / Subsidized Only</option>
           </select>
         </div>
       )}
@@ -147,8 +168,9 @@ export default function FoodFilters({
             value={sort}
             onChange={(e) => onSortChange?.(e.target.value)}
           >
-            <option value="deadline_asc">Deadline: Soonest First</option>
-            <option value="deadline_desc">Deadline: Latest First</option>
+            <option value="newest">Newest Listed</option>
+            <option value="deadline_asc">Expiry: Soonest First</option>
+            <option value="deadline_desc">Expiry: Latest First</option>
             <option value="quantity_desc">Quantity: Highest First</option>
           </select>
         </div>

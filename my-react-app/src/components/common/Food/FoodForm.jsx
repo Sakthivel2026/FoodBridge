@@ -25,6 +25,8 @@ export default function FoodForm({
     pickupAddress: initialValues.pickupAddress || '',
     imageUrl: initialValues.imageUrl || '',
     storageInstructions: initialValues.storageInstructions || '',
+    isFree: initialValues.isFree !== false,
+    pricePerUnit: initialValues.pricePerUnit || '',
     safetyConfirmed: Boolean(initialValues.safetyConfirmed),
   });
 
@@ -72,6 +74,9 @@ export default function FoodForm({
     if (!form.pickupAddress.trim()) {
       nextErrors.pickupAddress = 'Pickup address is required';
     }
+    if (!form.isFree && (!form.pricePerUnit || Number(form.pricePerUnit) <= 0)) {
+      nextErrors.pricePerUnit = 'Enter a valid price greater than 0';
+    }
     if (!isEditing && !form.safetyConfirmed) {
       nextErrors.safetyConfirmed =
         'You must confirm food safety before submitting';
@@ -86,6 +91,8 @@ export default function FoodForm({
     onSubmit({
       ...form,
       quantity: Number(form.quantity),
+      isFree: Boolean(form.isFree),
+      pricePerUnit: form.isFree ? 0 : Number(form.pricePerUnit),
       packingTime: form.packingTime || undefined,
     });
   };
@@ -160,6 +167,44 @@ export default function FoodForm({
           onChange={handleChange}
           error={errors.unit}
         />
+      </div>
+
+      <div className="form-grid-2">
+        <div className="form-group">
+          <label className="form-label" htmlFor="isFree-select">
+            Pricing Type <span className="form-required">*</span>
+          </label>
+          <select
+            id="isFree-select"
+            className="form-control"
+            value={form.isFree ? 'free' : 'paid'}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                isFree: e.target.value === 'free',
+                pricePerUnit: e.target.value === 'free' ? '' : prev.pricePerUnit,
+              }))
+            }
+          >
+            <option value="free">Free Donation (₹0)</option>
+            <option value="paid">Subsidized / Paid per unit</option>
+          </select>
+        </div>
+
+        {!form.isFree && (
+          <Input
+            label={`Price Per ${form.unit || 'Unit'} (₹)`}
+            name="pricePerUnit"
+            type="number"
+            min="1"
+            step="1"
+            required
+            placeholder="e.g., 50"
+            value={form.pricePerUnit}
+            onChange={handleChange}
+            error={errors.pricePerUnit}
+          />
+        )}
       </div>
 
       <div className="form-grid-3">
