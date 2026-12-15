@@ -196,31 +196,15 @@ export default function Sidebar({ isOpen, onClose }) {
             <Settings size={18} />
             <span>Settings</span>
           </NavLink>
+        </nav>
 
-          {user?.role && user.role !== 'admin' && user.role !== 'ngo' && (
-            <div
-              style={{
-                marginTop: '10px',
-                paddingTop: '10px',
-                borderTop: '1px solid rgba(255,255,255,0.08)',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  color: 'rgba(232,240,232,0.58)',
-                  marginBottom: '6px',
-                  paddingLeft: '10px',
-                }}
-              >
-                <Repeat size={12} /> Switch Portal
-              </div>
+        {user?.role && user.role !== 'admin' && (
+          <div className="sidebar-portal-switch">
+            <div className="sidebar-portal-switch-title">
+              <Repeat size={12} />
+              <span>Switch Portal</span>
+            </div>
+            <div className="sidebar-portal-switch-list">
               {PORTAL_SWITCH_OPTIONS.filter((o) => o.role !== user.role).map(
                 (opt) => (
                   <button
@@ -228,50 +212,15 @@ export default function Sidebar({ isOpen, onClose }) {
                     type="button"
                     disabled={switching}
                     onClick={() => handlePortalSwitch(opt.role)}
-                    className="sidebar-link"
-                    style={{ fontSize: '0.84rem', padding: '8px 14px' }}
+                    className="sidebar-link sidebar-portal-switch-btn"
                   >
                     <span>{opt.label}</span>
                   </button>
                 )
               )}
             </div>
-          )}
-        </nav>
-
-        <div className="sidebar-eco-card">
-          <svg
-            width="58"
-            height="58"
-            viewBox="0 0 64 64"
-            fill="none"
-            style={{ margin: '0 auto' }}
-            aria-hidden="true"
-          >
-            <circle cx="32" cy="34" r="22" fill="#1D6040" stroke="#A3E635" strokeWidth="2" />
-            <path
-              d="M19 28C22 23 29 22 33 27C36 31 31 37 26 39C21 41 16 34 19 28Z"
-              fill="#A3E635"
-              opacity="0.88"
-            />
-            <path
-              d="M36 35C41 33 48 36 48 42C48 47 41 51 36 48C32 45 32 37 36 35Z"
-              fill="#A3E635"
-              opacity="0.78"
-            />
-            <path
-              d="M32 14C32 14 25 8 20 11C20 17 27 20 32 14Z"
-              fill="#A3E635"
-            />
-            <path
-              d="M32 14C32 14 39 8 44 11C44 17 37 20 32 14Z"
-              fill="#84CC16"
-            />
-          </svg>
-          <p className="sidebar-eco-text">
-            Together, we can <strong>reduce food waste.</strong>
-          </p>
-        </div>
+          </div>
+        )}
 
         <div className="sidebar-footer">
           <button
