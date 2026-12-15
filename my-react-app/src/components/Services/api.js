@@ -48,8 +48,19 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && getStoredToken()) {
+    const requestUrl = error.config?.url || '';
+    const isCredentialCheck =
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/register') ||
+      requestUrl.includes('/auth/change-password');
+
+    if (
+      error.response?.status === 401 &&
+      !isCredentialCheck &&
+      getStoredToken()
+    ) {
       clearStoredAuth();
+      window.dispatchEvent(new CustomEvent('fwm:unauthorized'));
     }
     const message = !error.response
       ? `Cannot connect to the backend server (${API_BASE_URL}). Please make sure "npm run dev" is running inside the backend folder.`

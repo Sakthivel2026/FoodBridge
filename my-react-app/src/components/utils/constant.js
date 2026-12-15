@@ -60,3 +60,44 @@ export const REQUEST_STATUSES = [
   'In Transit',
   'Delivered',
 ];
+
+export const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+
+export function normalizeEmail(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+export const PASSWORD_REQUIREMENTS = [
+  {
+    id: 'notEmpty',
+    label: 'Password must not be empty',
+    test: (pw) => typeof pw === 'string' && pw.trim().length > 0,
+  },
+  {
+    id: 'minLength',
+    label: 'Minimum 8 characters',
+    test: (pw) => typeof pw === 'string' && pw.length >= 8,
+  },
+  {
+    id: 'uppercase',
+    label: 'At least one uppercase letter (A-Z)',
+    test: (pw) => typeof pw === 'string' && /[A-Z]/.test(pw),
+  },
+  {
+    id: 'special',
+    label: 'At least one special character (@, #, $, !, %, etc.)',
+    test: (pw) => typeof pw === 'string' && /[^A-Za-z0-9\s]/.test(pw),
+  },
+];
+
+export function evaluatePasswordRequirements(password) {
+  return PASSWORD_REQUIREMENTS.map((req) => ({
+    ...req,
+    met: req.test(password),
+  }));
+}
+
+export function validatePasswordStrength(password) {
+  const failed = evaluatePasswordRequirements(password).find((r) => !r.met);
+  return failed ? failed.label : '';
+}

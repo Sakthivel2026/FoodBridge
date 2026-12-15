@@ -5,7 +5,11 @@ import Button from '../../../common/Button';
 import AuthLayout from '../../../common/Layouts/AuthLayout';
 import Model from '../../../common/Model';
 import useAuth from '../../../hooks/useAuth';
-import { ROLE_DASHBOARD_PATHS } from '../../../utils/constant';
+import {
+  EMAIL_REGEX,
+  ROLE_DASHBOARD_PATHS,
+  normalizeEmail,
+} from '../../../utils/constant';
 
 export default function Login() {
   const { login } = useAuth();
@@ -34,9 +38,10 @@ export default function Login() {
 
   const validate = () => {
     const next = {};
-    if (!form.email.trim()) {
+    const normalizedEmail = normalizeEmail(form.email);
+    if (!normalizedEmail) {
       next.email = 'Email address is required';
-    } else if (!/^\S+@\S+\.\S+$/.test(form.email)) {
+    } else if (!EMAIL_REGEX.test(normalizedEmail)) {
       next.email = 'Please enter a valid email address';
     }
     if (!form.password) {
@@ -48,13 +53,13 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (loading || !validate()) return;
 
     setLoading(true);
     setApiError('');
     try {
       const loggedInUser = await login({
-        email: form.email.trim(),
+        email: normalizeEmail(form.email),
         password: form.password,
         remember: form.remember,
       });
@@ -134,6 +139,7 @@ export default function Login() {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
+              title={showPassword ? 'Hide password' : 'Show password'}
               style={{
                 position: 'absolute',
                 right: 10,

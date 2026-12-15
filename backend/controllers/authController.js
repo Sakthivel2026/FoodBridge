@@ -1,11 +1,35 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
+
+const validatePasswordStrength = (password) => {
+  if (typeof password !== 'string' || password.trim().length === 0) {
+    return 'Password is required';
+  }
+  if (password.length < 8) {
+    return 'Password must be at least 8 characters';
+  }
+  if (!/[A-Z]/.test(password)) {
+    return 'Password must contain at least one uppercase letter';
+  }
+  if (!/[^A-Za-z0-9\s]/.test(password)) {
+    return 'Password must contain at least one special character';
+  }
+  return null;
+};
+
+const DUPLICATE_EMAIL_MESSAGE =
+  'An account with this email already exists. Please log in.';
+
 const generateToken = (user) => {
   const secret =
     process.env.JWT_SECRET || 'food_waste_mgmt_hackathon_secret_2026';
+  const expiresIn = process.env.JWT_EXPIRES_IN?.trim() || '7d';
   return jwt.sign({ id: user._id, role: user.role }, secret, {
-    expiresIn: '7d',
+    expiresIn,
   });
 };
 
@@ -44,10 +68,27 @@ exports.register = async (req, res) => {
       organizationName,
     } = req.body;
 
-    if (!fullName || !email || !phone || !password || !role || !address) {
+    if (
+      !fullName ||
+      !String(fullName).trim() ||
+      !email ||
+      !String(email).trim() ||
+      !phone ||
+      !password ||
+      !role ||
+      !address ||
+      !String(address).trim()
+    ) {
       return res
         .status(400)
         .json({ message: 'All required fields must be provided' });
+    }
+
+    const normalizedEmail = normalizeEmail(email);
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      return res
+        .status(400)
+        .json({ message: 'Please provide a valid email address' });
     }
 
     const rawDigits = String(phone).replace(/\D/g, '');
@@ -62,10 +103,9 @@ exports.register = async (req, res) => {
     }
     const formattedPhone = `+91 ${normalizedDigits}`;
 
-    if (String(password).length < 6) {
-      return res
-        .status(400)
-        .json({ message: 'Password must be at least 6 characters' });
+    const passwordError = validatePasswordStrength(password);
+    if (passwordError) {
+      return res.status(400).json({ message: passwordError });
     }
 
     if (role === 'admin') {
@@ -85,16 +125,14 @@ exports.register = async (req, res) => {
       });
     }
 
-    const existing = await User.findOne({ email: email.toLowerCase().trim() });
+    const existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
-      return res
-        .status(409)
-        .json({ message: 'An account with this email already exists' });
+      return res.status(409).json({ message: DUPLICATE_EMAIL_MESSAGE });
     }
 
     const user = await User.create({
       fullName: fullName.trim(),
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
       phone: formattedPhone,
       password,
       role,
@@ -109,6 +147,15 @@ exports.register = async (req, res) => {
       user: formatUser(user),
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(409).json({ message: DUPLICATE_EMAIL_MESSAGE });
+    }
+    if (error?.name === 'ValidationError') {
+      const firstError = Object.values(error.errors || {})[0]?.message;
+      return res
+        .status(400)
+        .json({ message: firstError || 'Invalid registration data' });
+    }
     return res
       .status(500)
       .json({ message: error.message || 'Registration failed' });
@@ -118,15 +165,22 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
+    const normalizedEmail = normalizeEmail(email);
 
-    if (!email || !password) {
+    if (!normalizedEmail || typeof password !== 'string' || !password) {
       return res
         .status(400)
         .json({ message: 'Email and password are required' });
     }
 
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      return res
+        .status(400)
+        .json({ message: 'Please provide a valid email address' });
+    }
+
     const user = await User.findOne({
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
     }).select('+password');
 
     if (!user || !(await user.comparePassword(password))) {
@@ -242,10 +296,9 @@ exports.changePassword = async (req, res) => {
         message: 'Current password and new password are required',
       });
     }
-    if (String(newPassword).length < 6) {
-      return res
-        .status(400)
-        .json({ message: 'New password must be at least 6 characters' });
+    const passwordError = validatePasswordStrength(newPassword);
+    if (passwordError) {
+      return res.status(400).json({ message: passwordError });
     }
 
     const user = await User.findById(req.user._id).select('+password');

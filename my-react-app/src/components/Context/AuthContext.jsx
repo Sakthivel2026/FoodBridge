@@ -93,6 +93,17 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setUser(null);
+      setLoading(false);
+    };
+    window.addEventListener('fwm:unauthorized', handleUnauthorized);
+    return () => {
+      window.removeEventListener('fwm:unauthorized', handleUnauthorized);
+    };
+  }, []);
+
   const login = async ({ email, password, remember = true }) => {
     const data = await authService.login({ email, password });
     setStoredToken(data.token, remember);

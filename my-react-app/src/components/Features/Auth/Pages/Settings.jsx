@@ -5,7 +5,11 @@ import Button from '../../../common/Button';
 import Input from '../../../common/Input';
 import Dashboard from '../../../common/Layouts/Dashboard';
 import useAuth from '../../../hooks/useAuth';
-import { ROLE_DASHBOARD_PATHS, ROLE_LABELS } from '../../../utils/constant';
+import {
+  ROLE_DASHBOARD_PATHS,
+  ROLE_LABELS,
+  validatePasswordStrength,
+} from '../../../utils/constant';
 import authService from '../authService';
 
 export default function Settings() {
@@ -26,8 +30,9 @@ export default function Settings() {
       notify('Please enter your current and new password.', 'error');
       return;
     }
-    if (passwords.newPassword.length < 6) {
-      notify('New password must be at least 6 characters long.', 'error');
+    const passwordError = validatePasswordStrength(passwords.newPassword);
+    if (passwordError) {
+      notify(passwordError, 'error');
       return;
     }
     if (passwords.newPassword !== passwords.confirmPassword) {
@@ -106,7 +111,7 @@ export default function Settings() {
               name="newPassword"
               type="password"
               required
-              placeholder="At least 6 characters"
+              placeholder="Min 8 chars, uppercase & special char"
               value={passwords.newPassword}
               onChange={(e) =>
                 setPasswords((prev) => ({ ...prev, newPassword: e.target.value }))

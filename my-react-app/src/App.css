@@ -556,6 +556,34 @@
   color: var(--danger);
 }
 
+.password-rules {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt, #f8faf8);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.password-rule-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.password-rule-item.met {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.password-rule-item.unmet {
+  color: var(--danger);
+}
+
 .form-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

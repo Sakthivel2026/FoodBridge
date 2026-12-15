@@ -1,11 +1,17 @@
-import { Eye, EyeOff } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../../../common/Button';
 import Input from '../../../common/Input';
 import AuthLayout from '../../../common/Layouts/AuthLayout';
 import useAuth from '../../../hooks/useAuth';
-import { ROLE_DASHBOARD_PATHS } from '../../../utils/constant';
+import {
+  EMAIL_REGEX,
+  ROLE_DASHBOARD_PATHS,
+  evaluatePasswordRequirements,
+  normalizeEmail,
+  validatePasswordStrength,
+} from '../../../utils/constant';
 
 const PUBLIC_ROLE_OPTIONS = [
   { value: 'donor', label: 'Food Donor (Restaurant / Caterer / Individual)' },
@@ -56,20 +62,28 @@ export default function Register() {
     if (apiError) setApiError('');
   };
 
+  const passwordChecks = evaluatePasswordRequirements(form.password);
+  const isPasswordValid = passwordChecks.every((req) => req.met);
+  const isDuplicateEmailError = apiError
+    .toLowerCase()
+    .includes('already exists');
+
   const validate = () => {
     const next = {};
     const phoneDigits = form.phone.replace(/\D/g, '');
+    const normalizedEmail = normalizeEmail(form.email);
     if (!form.fullName.trim() || form.fullName.trim().length < 2) {
       next.fullName = 'Full name must be at least 2 characters';
     }
-    if (!form.email.trim() || !/^\S+@\S+\.\S+$/.test(form.email)) {
+    if (!normalizedEmail || !EMAIL_REGEX.test(normalizedEmail)) {
       next.email = 'Please enter a valid email address';
     }
     if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
       next.phone = 'Please enter a valid 10-digit Indian mobile number';
     }
-    if (!form.password || form.password.length < 6) {
-      next.password = 'Password must be at least 6 characters';
+    const passwordError = validatePasswordStrength(form.password);
+    if (passwordError) {
+      next.password = passwordError;
     }
     if (form.confirmPassword !== form.password) {
       next.confirmPassword = 'Passwords do not match';
@@ -87,7 +101,7 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (loading || !isPasswordValid || !validate()) return;
 
     setLoading(true);
     setApiError('');
@@ -95,7 +109,7 @@ export default function Register() {
     try {
       const createdUser = await register({
         fullName: form.fullName.trim(),
-        email: form.email.trim(),
+        email: normalizeEmail(form.email),
         phone: `+91 ${phoneDigits}`,
         password: form.password,
         role: form.role,
@@ -119,7 +133,26 @@ export default function Register() {
       title="Create your account"
       subtitle="Join FoodBridge as a Donor, NGO, or Volunteer."
     >
-      {apiError && <div className="alert alert-error">{apiError}</div>}
+      {apiError && (
+        <div className="alert alert-error" role="alert">
+          <span>{apiError}</span>
+          {isDuplicateEmailError && (
+            <>
+              {' '}
+              <Link
+                to="/login"
+                style={{
+                  color: 'inherit',
+                  fontWeight: 700,
+                  textDecoration: 'underline',
+                }}
+              >
+                Log in
+              </Link>
+            </>
+          )}
+        </div>
+      )}
       {successMsg && <div className="alert alert-success">{successMsg}</div>}
 
       <form onSubmit={handleSubmit} noValidate>
@@ -235,14 +268,16 @@ export default function Register() {
                 type={showPassword ? 'text' : 'password'}
                 className={`form-control ${errors.password ? 'has-error' : ''}`}
                 style={{ paddingRight: '38px' }}
-                placeholder="Min 6 characters"
+                placeholder="e.g. FoodBridge@123"
                 value={form.password}
                 onChange={handleChange}
+                aria-describedby="password-requirements"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
+                title={showPassword ? 'Hide password' : 'Show password'}
                 style={{
                   position: 'absolute',
                   right: 10,
@@ -256,6 +291,25 @@ export default function Register() {
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
+            </div>
+            <div
+              id="password-requirements"
+              className="password-rules"
+              aria-live="polite"
+            >
+              {passwordChecks.map((req) => (
+                <div
+                  key={req.id}
+                  className={`password-rule-item ${req.met ? 'met' : 'unmet'}`}
+                >
+                  {req.met ? (
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                  ) : (
+                    <XCircle size={14} aria-hidden="true" />
+                  )}
+                  <span>{req.label}</span>
+                </div>
+              ))}
             </div>
             {errors.password && (
               <span className="form-error">{errors.password}</span>
@@ -283,6 +337,7 @@ export default function Register() {
                 type="button"
                 onClick={() => setShowConfirm((prev) => !prev)}
                 aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                title={showConfirm ? 'Hide password' : 'Show password'}
                 style={{
                   position: 'absolute',
                   right: 10,
@@ -306,6 +361,7 @@ export default function Register() {
         <Button
           type="submit"
           loading={loading}
+          disabled={!isPasswordValid}
           style={{ width: '100%', padding: '11px 16px' }}
         >
           Create Account
