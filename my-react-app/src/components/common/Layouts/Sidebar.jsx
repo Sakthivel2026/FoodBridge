@@ -126,9 +126,7 @@ export default function Sidebar({ isOpen, onClose }) {
         className={`sidebar-backdrop ${isOpen ? 'open' : ''}`}
         onClick={onClose}
       />
-      <aside
-        className={`app-sidebar ${user?.role === 'volunteer' ? 'volunteer-sidebar' : ''} ${isOpen ? 'open' : ''}`}
-      >
+      <aside className={`app-sidebar ${isOpen ? 'open' : ''}`}>
         <Link
           to="/"
           onClick={onClose}

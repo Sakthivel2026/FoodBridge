@@ -1584,35 +1584,6 @@
   background: #f8f9f1;
 }
 
-.volunteer-sidebar {
-  width: 218px;
-  background: #064e38;
-  border-right: 0;
-}
-
-.volunteer-sidebar .sidebar-brand {
-  padding: 20px 16px;
-}
-
-.volunteer-sidebar .sidebar-brand-icon {
-  border-radius: 50%;
-}
-
-.volunteer-sidebar .sidebar-nav {
-  padding: 16px 12px;
-  gap: 7px;
-}
-
-.volunteer-sidebar .sidebar-link {
-  border-radius: 14px;
-}
-
-.volunteer-sidebar .sidebar-link.active {
-  background: #a3e635;
-  color: #092f24;
-  box-shadow: 0 5px 16px rgba(163, 230, 53, 0.2);
-}
-
 .volunteer-topbar {
   min-height: 78px;
   background: #fbfcf6;
