@@ -113,7 +113,7 @@ exports.acceptOpportunity = async (req, res) => {
           },
         },
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!accepted) {

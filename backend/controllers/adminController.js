@@ -474,7 +474,7 @@ exports.assignVolunteer = async (req, res) => {
           },
         },
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!assignedRequest) {
       return res.status(409).json({

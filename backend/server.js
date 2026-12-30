@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
+const { getJwtSecret } = require('./middleware/authMiddleware');
 
 const localEnvPath = path.resolve(__dirname, '.env');
 const rootEnvPath = path.resolve(__dirname, '../.env');
@@ -16,13 +17,12 @@ if (!process.env.MONGO_URI) {
     'Warning: MONGO_URI is not set in .env; falling back to local MongoDB.'
   );
 }
-if (
-  !process.env.JWT_SECRET ||
-  process.env.JWT_SECRET.startsWith('mongodb')
-) {
-  console.warn(
-    'Warning: JWT_SECRET is missing or looks like a MongoDB URI. Set a dedicated random secret in .env.'
-  );
+
+try {
+  getJwtSecret();
+} catch (err) {
+  console.error(`Startup configuration error: ${err.message}`);
+  process.exit(1);
 }
 
 const app = express();

@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { getJwtSecret } = require('../middleware/authMiddleware');
 
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 
@@ -25,8 +26,7 @@ const DUPLICATE_EMAIL_MESSAGE =
   'An account with this email already exists. Please log in.';
 
 const generateToken = (user) => {
-  const secret =
-    process.env.JWT_SECRET || 'food_waste_mgmt_hackathon_secret_2026';
+  const secret = getJwtSecret();
   const expiresIn = process.env.JWT_EXPIRES_IN?.trim() || '7d';
   return jwt.sign({ id: user._id, role: user.role }, secret, {
     expiresIn,

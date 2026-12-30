@@ -97,7 +97,7 @@ exports.createRequest = async (req, res) => {
           },
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!reservedDonation) {
@@ -346,7 +346,7 @@ exports.decideRequest = async (req, res) => {
       const restoredDonation = await Donation.findByIdAndUpdate(
         donation._id,
         { $inc: { remainingQuantity: request.requestedQuantity } },
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (
         restoredDonation &&
@@ -405,7 +405,7 @@ exports.cancelRequest = async (req, res) => {
     const restoredDonation = await Donation.findByIdAndUpdate(
       request.donation,
       { $inc: { remainingQuantity: request.requestedQuantity } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     const otherPending = await Request.countDocuments({

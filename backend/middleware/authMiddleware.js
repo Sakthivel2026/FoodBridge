@@ -1,7 +1,29 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+const getJwtSecret = () => {
+  const secret = (process.env.JWT_SECRET || '').trim();
+  if (
+    !secret ||
+    secret.startsWith('mongodb') ||
+    secret === 'replace_with_a_strong_random_secret' ||
+    secret.length < 32
+  ) {
+    throw new Error(
+      'JWT_SECRET is missing or invalid. Set a strong random secret (at least 32 characters) in backend/.env.'
+    );
+  }
+  return secret;
+};
+
 const protect = async (req, res, next) => {
+  let secret;
+  try {
+    secret = getJwtSecret();
+  } catch (configError) {
+    return res.status(500).json({ message: configError.message });
+  }
+
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -9,9 +31,6 @@ const protect = async (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const secret =
-      process.env.JWT_SECRET || 'food_waste_mgmt_hackathon_secret_2026';
-
     const decoded = jwt.verify(token, secret);
     const user = await User.findById(decoded.id).select('-password');
 
@@ -102,6 +121,7 @@ const createLoginRateLimiter = ({
 const loginRateLimiter = createLoginRateLimiter();
 
 module.exports = {
+  getJwtSecret,
   protect,
   authorize,
   loginRateLimiter,
