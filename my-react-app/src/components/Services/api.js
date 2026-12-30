@@ -1,7 +1,11 @@
 import axios from 'axios';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const rawApiUrl = (
+  import.meta.env.VITE_API_URL || 'http://localhost:5000'
+).replace(/\/+$/, '');
+const API_BASE_URL = rawApiUrl.endsWith('/api')
+  ? rawApiUrl
+  : `${rawApiUrl}/api`;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -63,7 +67,9 @@ api.interceptors.response.use(
       window.dispatchEvent(new CustomEvent('fwm:unauthorized'));
     }
     const message = !error.response
-      ? `Cannot connect to the backend server (${API_BASE_URL}). Please make sure "npm run dev" is running inside the backend folder.`
+      ? import.meta.env.DEV
+        ? `Cannot connect to the backend server (${API_BASE_URL}). Please make sure "npm run dev" is running inside the backend folder.`
+        : `Unable to reach the server (${API_BASE_URL}). Please try again shortly.`
       : error.response?.data?.message ||
         error.message ||
         'Request failed. Please try again.';
