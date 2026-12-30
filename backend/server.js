@@ -26,26 +26,42 @@ try {
 }
 
 const app = express();
+app.set('trust proxy', 1);
+
+const normalizeOrigin = (url) =>
+  String(url || '')
+    .trim()
+    .replace(/\/+$/, '');
+
+const envOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map(normalizeOrigin)
+  .filter(Boolean);
 
 const allowedOrigins = new Set([
-  process.env.CLIENT_URL || 'http://localhost:5173',
+  ...envOrigins,
   'http://localhost:5173',
   'http://localhost:5174',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:5174',
 ]);
 
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.has(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
-    },
-    credentials: true,
-  })
-);
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(normalizeOrigin(origin))) {
+      return callback(null, true);
+    }
+    const err = new Error(`CORS blocked for origin: ${origin}`);
+    err.status = 403;
+    return callback(err);
+  },
+  methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
+  optionsSuccessStatus: 204,
+};
+
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '5mb' }));
 
 app.get('/api/health', (req, res) => {
